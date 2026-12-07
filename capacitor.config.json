@@ -1,0 +1,7 @@
+{
+  "appId": "com.errachad.salatjamaa",
+  "appName": "صلاة الجماعة",
+  "webDir": "www",
+  "backgroundColor": "#14204A",
+  "android": { "allowMixedContent": false }
+}

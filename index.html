@@ -962,7 +962,7 @@ window.FirebaseBackend = (() => {
         <button class="btn primary" type="submit">${signup ? 'إنشاء الحساب' : 'دخول'}</button>
       </form>
       <div class="or"><span>أو</span></div>
-      <button class="btn" data-act="google"><b class="g-mark">G</b> المتابعة بحساب جوجل</button>
+      ${isNative() ? '<p class="note">الدخول بحساب جوجل (للمدير) متاح من رابط التطبيق في المتصفح. استعمل هنا البريد وكلمة المرور.</p>' : '<button class="btn" data-act="google"><b class="g-mark">G</b> المتابعة بحساب جوجل</button>'}
       ${signup ? '' : '<button class="link" data-act="reset">نسيت كلمة المرور؟</button>'}`;
     return `<main class="auth wrap">
       <div class="brand"><svg class="logo-img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="lg-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14204A"/><stop offset=".62" stop-color="#3B3F86"/><stop offset="1" stop-color="#E58A4B"/></linearGradient><clipPath id="lg-c"><rect width="512" height="512" rx="112"/></clipPath></defs><g clip-path="url(#lg-c)"><rect width="512" height="512" fill="url(#lg-bg)"/><path d="M0 400H512V512H0Z" fill="#0C142B"/><path d="M360 400V250H382V400Z M130 400V300H150V400Z" fill="#0C142B"/><path d="M371 190C380 205 382 225 382 250H360C360 225 362 205 371 190Z" fill="#0C142B"/><path d="M200 400C200 330 224 290 256 270C288 290 312 330 312 400Z" fill="#0C142B"/><path d="M298 128A58 58 0 1 0 330 206A46 46 0 1 1 298 128Z" fill="#F2C14E"/><circle cx="190" cy="150" r="7" fill="#FFE9A8"/><circle cx="226" cy="108" r="5" fill="#FFE9A8"/><circle cx="150" cy="210" r="5" fill="#FFE9A8"/></g></svg>
@@ -971,6 +971,7 @@ window.FirebaseBackend = (() => {
     </main>`;
   }
 
+  function isNative() { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); }
   function nameScreen() {
     return `<main class="auth wrap">
       <div class="brand"><h1>اكتب اسمك الكامل</h1><p>يظهر هذا الاسم للمدير في السجل.</p></div>
