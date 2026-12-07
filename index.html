@@ -1,0 +1,1880 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.panel h3 { font-size: 15px; }
+.pts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.pts b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+.pts span { font-size: 12.5px; color: var(--muted); }
+.chart { width: 100%; height: auto; direction: ltr; }
+.chart .gl { stroke: var(--line); stroke-width: 1; }
+.chart .ln { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.chart .ar { fill: var(--accent); opacity: .12; }
+.chart .pt { fill: var(--accent); }
+.chart text { fill: var(--muted); font-size: 10px; font-family: inherit; }
+.celebrate { position: fixed; inset: 0; z-index: 50; overflow: hidden; display: grid; place-items: center; background: rgba(5, 10, 20, .55); animation: celFade .25s ease-out; }
+@keyframes celFade { from { opacity: 0; } to { opacity: 1; } }
+.celebrate .cel-card { pointer-events: auto; box-sizing: border-box; width: min(88vw, 360px); background: var(--surface); color: var(--ink); border: 2px solid var(--g); border-radius: 22px; padding: 22px 20px 20px; margin: 16px; text-align: center; font-weight: 700; font-size: 18px; line-height: 1.7; box-shadow: 0 10px 40px rgba(0,0,0,.3); animation: pop .35s ease-out; }
+.celebrate.big .cel-card { border-color: var(--o); font-size: 20px; }
+.celebrate .cel-card button { margin-top: 14px; min-width: 120px; }
+.celebrate .cel-ic { display: grid; place-items: center; margin-bottom: 8px; }
+.celebrate .cel-ic svg { width: 46px; height: 46px; }
+.celebrate i { position: absolute; top: -20px; width: 9px; height: 16px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .celebrate i { display: none; } .celebrate .cel-card, .celebrate { animation: none; } }
+.crow textarea { width: 100%; min-height: 64px; border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--surface); resize: vertical; }
+.crow .ct { font-size: 13px; color: var(--muted); }
+.crow { display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+</style></head><body>
+<title>متابعة صلاة الجماعة</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<style>/* ألوان الحالات (أخضر/أصفر/أحمر) منفصلة عن لون التطبيق (نيلي). */
+:root {
+  --bg: #F1F4F3; --surface: #FFFFFF; --ink: #16201C; --muted: #5A6862; --line: #DCE2DF;
+  --accent: #2B3A67; --accent-ink: #FFFFFF; --idle: #C7CFCB;
+  --g: #17803F; --g-soft: #E3F3E9; --g-ink: #FFFFFF;
+  --o: #F5C518; --o-soft: #FDF3C4; --o-ink: #2A2000;
+  --r: #C93A2E; --r-soft: #FBE4E1; --r-ink: #FFFFFF;
+  --bl: #1E7FE0; --bl-soft: #DCEBFB; --bl-ink: #FFFFFF; --im: #C2307F; --im-soft: #FBE0EF; --im-ink: #FFFFFF;
+  --m: #B7C0BC; --danger: #B3261E;
+  --font: 'Tajawal', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1311; --surface: #171E1B; --ink: #E7EEEA; --muted: #9AA7A1; --line: #29332F;
+    --accent: #9DB0F0; --accent-ink: #0E1311; --idle: #3A4641;
+    --g: #3DB36B; --g-soft: #14301E; --g-ink: #06150C;
+    --o: #F2D13B; --o-soft: #342C0C; --o-ink: #2A2000;
+    --r: #E5594C; --r-soft: #3A1B18; --r-ink: #1A0503;
+    --bl: #5AAEF5; --bl-soft: #12294A; --bl-ink: #04121F; --im: #F27BB4; --im-soft: #3A1830; --im-ink: #1A0511;
+    --m: #4A5651; --danger: #FF8A80; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1311; --surface: #171E1B; --ink: #E7EEEA; --muted: #9AA7A1; --line: #29332F;
+  --accent: #9DB0F0; --accent-ink: #0E1311; --idle: #3A4641;
+  --g: #3DB36B; --g-soft: #14301E; --g-ink: #06150C;
+  --o: #F2D13B; --o-soft: #342C0C; --o-ink: #2A2000;
+  --r: #E5594C; --r-soft: #3A1B18; --r-ink: #1A0503;
+    --bl: #5AAEF5; --bl-soft: #12294A; --bl-ink: #04121F; --im: #F27BB4; --im-soft: #3A1830; --im-ink: #1A0511;
+  --m: #4A5651; --danger: #FF8A80; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--font); -webkit-tap-highlight-color: transparent; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.wrap { width: 100%; max-width: 600px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.note { color: var(--muted); margin: 8px 0; }
+.note.small { font-size: 14px; }
+.note.empty { text-align: center; padding: 36px 0; }
+
+.g { --c: var(--g); --cs: var(--g-soft); --ci: var(--g-ink); }
+.o { --c: var(--o); --cs: var(--o-soft); --ci: var(--o-ink); }
+.b { --c: var(--bl); --cs: var(--bl-soft); --ci: var(--bl-ink); }
+.dot.b { background: var(--bl); }
+.im { --c: var(--im); --cs: var(--im-soft); --ci: var(--im-ink); }
+.dot.im { background: var(--im); }
+.dot.imm { box-shadow: 0 0 0 2px var(--im); }
+.cell .dot.imm { box-shadow: 0 0 0 1.5px var(--im); }
+.r { --c: var(--r); --cs: var(--r-soft); --ci: var(--r-ink); }
+
+/* شعار */
+.logo { display: inline-flex; flex-direction: column; gap: 5px; width: 54px; padding: 12px 9px; border-radius: 15px; background: var(--ink); }
+.logo i { display: block; height: 6px; border-radius: 3px; }
+.logo i.g { background: var(--g); } .logo i.o { background: var(--o); } .logo i.r { background: var(--r); }
+.splash { min-height: 100dvh; display: grid; place-items: center; }
+
+/* الدخول */
+.auth { padding-block: 36px 40px; display: flex; flex-direction: column; gap: 18px; min-height: 100dvh; justify-content: center; }
+.brand { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 6px; }
+.brand h1 { font-size: 26px; font-weight: 800; margin-top: 10px; }
+.brand p { margin: 0; color: var(--muted); }
+label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: 15px; }
+input[type=text], input[type=email], input[type=password], input[type=search], input:not([type]), select {
+  min-height: 50px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); width: 100%;
+}
+input:focus, select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { border: 0; background: transparent; border-radius: 9px; min-height: 42px; font-weight: 700; color: var(--muted); }
+.seg.s3 { grid-template-columns: repeat(3, 1fr); }
+.seg.s4 { grid-template-columns: repeat(4, 1fr); }
+.seg.s2x2 { grid-template-columns: 1fr 1fr; }
+.seg.s4 button { font-size: 13.5px; padding-inline: 2px; }
+.adm-sw { padding-top: 14px; }
+.seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.btn { min-height: 52px; padding: 0 18px; border-radius: 13px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.small { min-height: 42px; padding: 0 16px; font-size: 15px; }
+.btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+.link { background: none; border: 0; color: var(--accent); font-weight: 600; padding: 8px; text-decoration: underline; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.g-mark { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line); font: 700 15px/1 Arial, sans-serif; color: #4285F4; }
+.err { background: var(--r-soft); color: var(--ink); border: 1.5px solid var(--r); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+
+/* الهيكل */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--surface); z-index: 10; }
+.top .row { min-height: 56px; }
+.tag { margin-inline-start: 8px; font-size: 12px; font-weight: 700; background: var(--accent); color: var(--accent-ink); border-radius: 6px; padding: 2px 8px; }
+.icon-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; background: transparent; border-radius: 12px; color: var(--ink); }
+.icon-btn:disabled { opacity: .3; }
+.icon-btn svg { width: 22px; height: 22px; }
+.demo-bar { background: var(--o-soft); color: var(--ink); text-align: center; font-size: 14px; padding: 6px; border-bottom: 1px solid var(--o); }
+.body { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+.page { padding-block: 16px; display: flex; flex-direction: column; gap: 14px; }
+.nav { position: fixed; inset: auto 0 0 0; z-index: 6; display: flex; justify-content: center; background: var(--surface); border-top: 1px solid var(--line); padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
+.nav button { flex: 1; max-width: 150px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; color: var(--muted); padding: 4px 0; min-height: 52px; }
+.nav button[aria-current="true"] { color: var(--accent); }
+.nav button[aria-current="true"] .ni { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.ni { position: relative; width: 52px; height: 30px; border-radius: 15px; display: grid; place-items: center; }
+.ni svg { width: 22px; height: 22px; }
+.ni em { position: absolute; top: -4px; inset-inline-end: 2px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--r); color: var(--r-ink); font: 700 11px/18px var(--font); text-align: center; font-style: normal; padding: 0 4px; }
+
+/* اليوم */
+.dayhead h2 { font-size: 26px; font-weight: 800; }
+.dayhead p { margin: 2px 0 0; color: var(--muted); }
+.dayhead .sub { font-size: 15px; margin-top: 6px; }
+.pcard { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.pcard header { display: flex; align-items: center; justify-content: space-between; }
+.pcard h3 { font-size: 22px; font-weight: 800; }
+.chip { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 3px 12px; background: var(--cs); color: var(--ink); border: 1.5px solid var(--c); }
+.chip.idle { background: transparent; color: var(--muted); border-color: var(--line); --c: var(--line); }
+.opts { display: flex; flex-direction: column; gap: 9px; }
+.opt { min-height: 58px; border-radius: 14px; border: 2px solid var(--c); background: var(--cs); color: var(--ink); font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 12px; padding: 0 14px; text-align: start; transition: transform .08s; }
+.opt:active { transform: scale(.985); }
+.opt .oi { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--c); flex: none; }
+.opt .oi svg { width: 18px; height: 18px; }
+.opt.on { background: var(--c); color: var(--ci); }
+.opt.on .oi { border-color: var(--ci); }
+/* هالة تنبّه الأستاذ: بعد «صليتُ إمامًا» يجب الضغط على «انتظرت» أيضًا */
+.opt.halo { position: relative; }
+.opt.halo::after { content: ""; position: absolute; inset: -5px; border-radius: 19px; border: 3px solid var(--c); pointer-events: none; animation: haloPulse 1.4s ease-out infinite; }
+@keyframes haloPulse { 0% { opacity: .95; transform: scale(.985); box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 55%, transparent); } 70% { opacity: .35; transform: scale(1.025); box-shadow: 0 0 0 14px transparent; } 100% { opacity: 0; transform: scale(1.04); box-shadow: 0 0 0 14px transparent; } }
+@media (prefers-reduced-motion: reduce) { .opt.halo::after { animation: none; opacity: .9; } }
+.imhint { margin: 0; color: var(--ink); font-weight: 600; }
+
+/* سجلي */
+.mnav { display: flex; align-items: center; justify-content: space-between; }
+.mnav strong { font-size: 19px; }
+.sumrow { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.sum { background: var(--cs); border: 1.5px solid var(--c); border-radius: 14px; padding: 10px 6px; text-align: center; display: flex; flex-direction: column; }
+.sum b { font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.sum span { font-size: 13px; color: var(--muted); }
+.days { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.days li { display: grid; grid-template-columns: 64px 1fr 56px; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.days li:first-child { border-top: 0; }
+.days li.today { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.dn { display: flex; flex-direction: column; line-height: 1.2; font-size: 13px; color: var(--muted); }
+.dn b { font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dots { display: inline-flex; gap: 6px; align-items: center; }
+.days .dots { gap: 18px; }
+.dl { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.dot { width: 16px; height: 16px; border-radius: 50%; display: inline-block; background: var(--idle); }
+.dot.g { background: var(--g); } .dot.o { background: var(--o); } .dot.r { background: var(--r); }
+.dot.miss { background: transparent; border: 2px dashed var(--m); }
+.dot.fut { background: transparent; border: 1.5px solid var(--line); opacity: .6; }
+.st { justify-self: end; color: var(--muted); font-size: 13px; font-weight: 600; }
+.st svg { width: 16px; height: 16px; }
+
+/* المدير */
+.filters { display: grid; gap: 10px; }
+.filters2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fsel { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; min-width: 0; }
+.fsel select { width: 100%; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chipbtn { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.chipbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-inline-end: 5px; vertical-align: -1px; background: var(--c); }
+.legend i.m { background: transparent; border: 2px dashed var(--m); }
+.count { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.trow { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
+.thead { width: 100%; border: 0; background: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; text-align: start; min-height: 60px; }
+.rank { width: 28px; height: 28px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; font-variant-numeric: tabular-nums; }
+.tname { flex: 1; min-width: 0; font-weight: 700; display: flex; flex-direction: column; line-height: 1.3; }
+.tname small { font-weight: 400; color: var(--muted); font-size: 13px; }
+.nums { display: inline-flex; gap: 6px; direction: ltr; flex: none; }
+.nums b { min-width: 34px; text-align: center; border-radius: 8px; padding: 2px 4px; font-size: 15px; font-variant-numeric: tabular-nums; background: var(--cs); border: 1.5px solid var(--c); }
+.nums b.m { --cs: transparent; --c: var(--m); border-style: dashed; color: var(--muted); }
+.bar { display: flex; height: 8px; margin: 0 14px 12px; border-radius: 4px; overflow: hidden; background: var(--bg); direction: rtl; }
+.bar i { display: block; background: var(--c); }
+.bar i.m { background: repeating-linear-gradient(45deg, var(--m) 0 3px, transparent 3px 6px); }
+.detail { border-top: 1px solid var(--line); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; background: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+.cell { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 5px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cell b { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cell .dots { gap: 3px; }
+.cell .dot { width: 11px; height: 11px; }
+.cell.today { border-color: var(--accent); }
+.cell.before { opacity: .45; }
+.mt { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.mt th, .mt td { padding: 7px 6px; text-align: center; border-bottom: 1px solid var(--line); }
+.mt th:first-child, .mt td:first-child { text-align: start; }
+.mt th { font-size: 13px; color: var(--muted); font-weight: 600; }
+.row-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mail { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.prow { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.prow div { display: flex; flex-direction: column; min-width: 0; }
+.prow span { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+
+.toast { position: fixed; inset-inline: 16px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); margin-inline: auto; max-width: 360px; z-index: 20; background: var(--ink); color: var(--bg); padding: 11px 16px; border-radius: 12px; text-align: center; font-weight: 600; font-size: 15px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s; }
+.toast.show { opacity: 1; transform: none; }
+.toast.bad { background: var(--r); color: var(--r-ink); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (min-width: 760px) { .wrap { max-width: 720px; } }
+
+/* ===== الهوية الكحلية الذهبية: واجهة الأستاذ فقط (body[data-ui=tg]) ===== */
+body[data-ui="tg"]{--bg:#101B2D;--surface:#192840;--s2:#22334D;--ink:#EAEFF7;--muted:#9FB0C8;--line:#2C4062;--accent:#F5C451;--accent-ink:#101B2D;--idle:#3A4D6B;--gold:#F5C451;--gold2:#FFE19A;--g:#36B978;--g-soft:#12362B;--g-ink:#06150C;--o:#F5C451;--o-soft:#3A3213;--o-ink:#2A2000;--r:#F0614F;--r-soft:#3C1E22;--r-ink:#1A0503;--bl:#4A9BFF;--bl-soft:#14305A;--bl-ink:#04121F;--im:#F27BB4;--im-soft:#3A1830;--im-ink:#1A0511;--m:#4A5E7E;--danger:#FF8A80;color-scheme:dark;background-color:#101B2D;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23F5C451' stroke-opacity='.09' stroke-width='1'%3E%3Crect x='14' y='14' width='36' height='36'/%3E%3Crect x='14' y='14' width='36' height='36' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E");background-attachment:fixed}
+body[data-ui="tg"] .top{background:linear-gradient(180deg,#1D3050,#192840);border-bottom:1px solid rgba(245,196,81,.28)}
+body[data-ui="tg"] .tg-hello{display:flex;flex-direction:column;line-height:1.3}
+body[data-ui="tg"] .tg-hello small{color:var(--gold2);font-size:13px;font-weight:500}
+body[data-ui="tg"] .tg-hello strong{font-size:18px;font-weight:800}
+body[data-ui="tg"] .pcard,body[data-ui="tg"] .panel,body[data-ui="tg"] .tg-card{background:var(--surface);border-color:var(--line);box-shadow:0 8px 20px rgba(0,0,0,.28)}
+body[data-ui="tg"] .tg-card{border:1px solid var(--line);border-radius:18px;padding:16px}
+body[data-ui="tg"] .tg-card h2{font-size:22px;font-weight:800;margin-bottom:4px}
+body[data-ui="tg"] .btn svg{width:20px;height:20px;flex:none}
+body[data-ui="tg"] .nav{background:#14233A;border-top:1px solid rgba(245,196,81,.28)}
+body[data-ui="tg"] .nav button[aria-current="true"]{color:var(--gold)}
+body[data-ui="tg"] .nav button[aria-current="true"] .ni{background:rgba(245,196,81,.16)}
+body[data-ui="tg"] .btn.primary{background:linear-gradient(180deg,#FFE19A,#F5C451);color:#101B2D;border-color:#F5C451}
+body[data-ui="tg"] .tg-coin{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 10px;border-radius:999px;background:rgba(142,92,240,.18);border:1px solid rgba(201,167,255,.55);color:#E2D2FF;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+body[data-ui="tg"] .tg-coin svg{width:22px;height:22px}
+body[data-ui="tg"] .tg-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-weight:700}
+/* لوحة المشرف داخل الواجهة الكحلية الذهبية */
+body[data-ui="tg"] .adm-sw .seg{background:#14233A;border:1px solid rgba(245,196,81,.28)}
+body[data-ui="tg"] .seg button[aria-selected="true"]{background:linear-gradient(180deg,#FFE19A,#F5C451);color:#101B2D;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+body[data-ui="tg"] .crow textarea,body[data-ui="tg"] .crow input,body[data-ui="tg"] .crow select{background:#14233A;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;font-family:inherit;font-size:15px;line-height:1.7}
+body[data-ui="tg"] .crow input[type=number]{padding:6px 10px;text-align:center;font-variant-numeric:tabular-nums}
+body[data-ui="tg"] .crow textarea:focus,body[data-ui="tg"] .crow input:focus,body[data-ui="tg"] .crow select:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3px rgba(245,196,81,.22)}
+body[data-ui="tg"] .crow{background:var(--surface);border-color:var(--line);border-radius:18px;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+body[data-ui="tg"] .crow .ct,body[data-ui="tg"] h3.ct{color:var(--gold2)}
+body[data-ui="tg"] .dayhead h2{color:var(--ink)}
+body[data-ui="tg"] .trow,body[data-ui="tg"] .filters input,body[data-ui="tg"] .fsel select{border-color:var(--line)}
+/* مقارنة الأساتذة: عمود لكل أستاذ */
+body[data-ui="tg"] .cmp{display:flex;flex-direction:column;gap:12px}
+body[data-ui="tg"] .cmp-lab{margin:0 0 -4px;font-size:13px;font-weight:700;color:var(--gold2)}
+body[data-ui="tg"] .cmp-card h3{margin:0 0 2px;font-size:17px}
+body[data-ui="tg"] .cmp-card .note{margin:0 0 10px}
+body[data-ui="tg"] .cmp-scroll{overflow-x:auto;padding:4px 2px 6px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+body[data-ui="tg"] .cmp-cols{display:flex;gap:6px;width:max-content;min-width:100%}
+body[data-ui="tg"] .cc{flex:none;width:50px;background:none;border:0;padding:4px 0 6px;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:12px;cursor:pointer}
+body[data-ui="tg"] .cc.on{background:rgba(245,196,81,.12);outline:1.5px solid rgba(245,196,81,.55)}
+body[data-ui="tg"] .cplot{height:166px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+body[data-ui="tg"] .cplot .cv{font-size:12.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1}
+body[data-ui="tg"] .cc.on .cv{color:var(--gold2)}
+body[data-ui="tg"] .cplot i{display:block;width:30px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,var(--c2),var(--c1));transition:height .35s ease-out}
+body[data-ui="tg"] .cl{font-size:11.5px;line-height:1.25;color:var(--ink);text-align:center;width:48px;min-height:30px;display:flex;align-items:flex-start;justify-content:center;word-break:break-word}
+body[data-ui="tg"] .cmp-d{margin-top:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+body[data-ui="tg"] .cmp-d h4{margin:0 0 8px;font-size:16px}
+body[data-ui="tg"] .cmp-n{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
+body[data-ui="tg"] .cmp-n div{display:flex;flex-direction:column;gap:2px}
+body[data-ui="tg"] .cmp-n b{font-size:22px;font-variant-numeric:tabular-nums}
+body[data-ui="tg"] .cmp-n span{font-size:11.5px;color:var(--muted)}
+body[data-ui="tg"] .cmp-n .j b{color:var(--gold2)}body[data-ui="tg"] .cmp-n .g b{color:var(--g)}body[data-ui="tg"] .cmp-n .o b{color:#FFB36B}body[data-ui="tg"] .cmp-n .b b{color:var(--bl)}body[data-ui="tg"] .cmp-n .r b{color:var(--r)}
+body[data-ui="tg"] .cmp-d .note{margin:8px 0 0}
+body[data-ui="tg"] .cmp-hint{margin:10px 0 0;text-align:center}
+@media (prefers-reduced-motion:reduce){body[data-ui="tg"] .cplot i{transition:none}}
+body[data-ui="tg"] .tg-row input{width:22px;height:22px;accent-color:var(--gold)}
+.tg-fly{position:fixed;z-index:30;width:22px;height:22px;pointer-events:none}
+.tg-fly svg{width:22px;height:22px;display:block}
+.tg-plus{position:fixed;z-index:30;pointer-events:none;color:#FFE19A;font-weight:800;font-size:22px;text-shadow:0 0 8px rgba(245,196,81,.7)}
+@media (prefers-reduced-motion:reduce){body[data-ui="tg"] *{animation:none!important;transition:none!important}}
+
+/* ===== المرحلة 5: الشاشة الرئيسية والمستويات ===== */
+body[data-ui="tg"] .top .row{min-height:66px}
+body[data-ui="tg"] .tg-wel{font-style:normal;color:var(--muted);font-size:12.5px;font-weight:500}
+body[data-ui="tg"] .tg-hr{display:flex;align-items:center;gap:4px}
+body[data-ui="tg"] .tg-home{gap:14px}
+body[data-ui="tg"] .tg-bar{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
+body[data-ui="tg"] .tg-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#E0A526,#FFE19A);animation:tgfill .7s ease-out}
+body[data-ui="tg"] .tg-bar.gr i{background:linear-gradient(90deg,#2A9A63,#7BE0AE)}
+@keyframes tgfill{from{width:var(--from,0%)}}
+body[data-ui="tg"] .tg-lvl{display:flex;align-items:center;gap:14px;background:linear-gradient(160deg,#22334D,#192840);border-color:rgba(245,196,81,.4)}
+body[data-ui="tg"] .tg-lvl .tg-badge{flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+body[data-ui="tg"] .lv-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+body[data-ui="tg"] .lv-n{color:var(--gold2);font-size:13px;font-weight:700}
+body[data-ui="tg"] .lv-b h2{font-size:21px;font-weight:800;margin:0}
+body[data-ui="tg"] .lv-c{display:flex;align-items:center;gap:6px;font-weight:700;color:#E2D2FF}
+body[data-ui="tg"] .lv-c svg{width:20px;height:20px}
+body[data-ui="tg"] .lv-c b{font-size:18px;font-variant-numeric:tabular-nums}
+body[data-ui="tg"] .lv-b .note{margin:0}
+body[data-ui="tg"] .tg-day{display:flex;flex-direction:column;gap:10px}
+body[data-ui="tg"] .tg-day h2{margin:0;font-size:22px}
+body[data-ui="tg"] .tg-day .note{margin:2px 0 0}
+body[data-ui="tg"] .tg-big{text-align:center;line-height:1.1}
+body[data-ui="tg"] .tg-big b{display:block;font-size:34px;color:var(--gold2);font-variant-numeric:tabular-nums}
+body[data-ui="tg"] .tg-big span{font-size:12.5px;color:var(--muted)}
+body[data-ui="tg"] .opt{position:relative}
+body[data-ui="tg"] .opt .opn{margin-inline-start:auto;font-size:14px;font-weight:800;opacity:.9;font-variant-numeric:tabular-nums;flex:none}
+body[data-ui="tg"] .opt.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 38%,transparent),0 6px 16px rgba(0,0,0,.3)}
+body[data-ui="tg"] .opt.on .oi{background:var(--ci);color:var(--c)}
+body[data-ui="tg"] .tg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+body[data-ui="tg"] .tg-mini{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px}
+body[data-ui="tg"] .tg-mini h3{font-size:15px;margin:0}
+body[data-ui="tg"] .tg-mini .note{margin:0}
+body[data-ui="tg"] .tg-ic{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(245,196,81,.14);color:var(--gold)}
+body[data-ui="tg"] .tg-ic svg{width:20px;height:20px}
+body[data-ui="tg"] .tg-ic.fl{color:#FF9F43;background:rgba(255,159,67,.15)}
+body[data-ui="tg"] .tg-n{font-size:34px;line-height:1;font-variant-numeric:tabular-nums;color:var(--gold2)}
+.tg-modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(6,12,24,.74);padding:16px}
+.tg-mbox{background:linear-gradient(180deg,#22334D,#192840);color:#EAEFF7;border:2px solid #F5C451;border-radius:22px;padding:24px 20px;max-width:340px;width:100%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 0 40px rgba(245,196,81,.35);animation:pop .35s ease-out;font-family:inherit}
+.tg-mbox h2{font-size:22px;font-weight:800;margin:6px 0 0}
+.tg-mbox p{margin:0;line-height:1.7}
+.tg-mbox .lvn{color:#FFE19A;font-weight:800;font-size:19px}
+.tg-mbox .btn{margin-top:10px;min-width:150px}
+
+/* ===== المرحلة 6: الإنجازات والسلسلة ===== */
+body[data-ui="tg"] .ach-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+body[data-ui="tg"] .ach{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-width:0;padding:14px 10px;border-radius:18px;border:1px solid var(--line);background:var(--surface)}
+body[data-ui="tg"] .ach h3{font-size:15.5px;margin:0}
+body[data-ui="tg"] .ach p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+body[data-ui="tg"] .ach-ic{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;position:relative}
+body[data-ui="tg"] .ach-ic svg{width:28px;height:28px}
+body[data-ui="tg"] .ach.on{border-color:rgba(245,196,81,.55);background:linear-gradient(170deg,#22334D,#192840)}
+body[data-ui="tg"] .ach.on .ach-ic{background:radial-gradient(circle at 30% 25%,#FFE19A,#E0A526);color:#101B2D;box-shadow:0 0 14px rgba(245,196,81,.4)}
+body[data-ui="tg"] .ach.off{opacity:.8}
+body[data-ui="tg"] .ach.off .ach-ic{background:#2A3A55;color:#7D8DA8}
+body[data-ui="tg"] .ach-ic b{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+body[data-ui="tg"] .ach-ic em{font-style:normal;font-size:9.5px;font-weight:800;display:block;line-height:1}
+body[data-ui="tg"] .ach-d{font-size:12.5px;color:var(--gold2);font-weight:700}
+body[data-ui="tg"] .ach-c{font-size:12.5px;color:var(--muted)}
+body[data-ui="tg"] .ach-p{width:100%;height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+body[data-ui="tg"] .ach-p i{display:block;height:100%;background:linear-gradient(90deg,#E0A526,#FFE19A)}
+body[data-ui="tg"] .ach small{font-size:12px;color:var(--muted)}
+body[data-ui="tg"] .stk{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+body[data-ui="tg"] .stk>div{background:rgba(255,255,255,.04);border-radius:14px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+body[data-ui="tg"] .stk .tg-ic{width:30px;height:30px}
+body[data-ui="tg"] .stk span{font-size:13px;color:var(--muted)}
+body[data-ui="tg"] .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+body[data-ui="tg"] .cal .ch{font-size:11px;color:var(--muted);text-align:center;font-weight:600;padding-bottom:2px}
+body[data-ui="tg"] .cal .cd{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;border:1.5px solid transparent;min-width:0}
+body[data-ui="tg"] .cal .cd small{font-size:10px;line-height:1;font-weight:800}
+body[data-ui="tg"] .cal .c2{background:linear-gradient(160deg,#FFE19A,#E0A526);color:#101B2D}
+body[data-ui="tg"] .cal .c1{background:var(--g);color:var(--g-ink)}
+body[data-ui="tg"] .cal .part{background:var(--r-soft);border-color:var(--r);color:var(--ink)}
+body[data-ui="tg"] .cal .none{border:1.5px dashed var(--m);color:var(--muted)}
+body[data-ui="tg"] .cal .fut{color:var(--muted);opacity:.4}
+body[data-ui="tg"] .cal .cd.today{outline:2.5px solid #fff;outline-offset:1px}
+body[data-ui="tg"] .cal-l{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted)}
+body[data-ui="tg"] .cal-l i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:5px;vertical-align:-1px}
+body[data-ui="tg"] .cal-l .c2{background:#E8B03A}body[data-ui="tg"] .cal-l .c1{background:var(--g)}body[data-ui="tg"] .cal-l .part{background:var(--r-soft);border:1.5px solid var(--r)}body[data-ui="tg"] .cal-l .none{border:1.5px dashed var(--m)}
+.tg-mbox .ach-list{display:flex;flex-direction:column;gap:6px;width:100%}
+.tg-mbox .ach-list div{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}
+.tg-mbox .ach-list b{display:block;color:#FFE19A}
+.tg-mbox .ach-list span{font-size:13.5px;color:#C9D4E6}
+
+/* ===== المرحلة 7: رحلتي والإحصائيات والإعدادات ===== */
+body[data-ui="tg"][data-fx="0"] *{animation:none!important;transition:none!important}
+body[data-ui="tg"] .jr{display:flex;flex-direction:column}
+body[data-ui="tg"] .js{display:flex;gap:14px;position:relative;padding-bottom:14px}
+body[data-ui="tg"] .js:not(:last-child)::before{content:"";position:absolute;inset-inline-start:24px;top:52px;bottom:-2px;width:3px;border-radius:2px;background:var(--line)}
+body[data-ui="tg"] .js.done:not(:last-child)::before{background:linear-gradient(180deg,#F5C451,#E0A526)}
+body[data-ui="tg"] .jn{flex:none;position:relative;z-index:1;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;background:#2A3A55;color:#7D8DA8;border:2px solid var(--line)}
+body[data-ui="tg"] .js.done .jn{background:radial-gradient(circle at 30% 25%,#FFE19A,#E0A526);color:#101B2D;border-color:#FFE19A;box-shadow:0 0 14px rgba(245,196,81,.4)}
+body[data-ui="tg"] .js.cur .jn{background:var(--surface);color:var(--gold2);border-color:var(--gold);box-shadow:0 0 0 4px rgba(245,196,81,.18)}
+body[data-ui="tg"] .jc{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+body[data-ui="tg"] .js.done .jc{border-color:rgba(245,196,81,.5)}
+body[data-ui="tg"] .js.cur .jc{border-color:var(--gold)}
+body[data-ui="tg"] .jc h3{font-size:16.5px;margin:0}
+body[data-ui="tg"] .jc p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.55}
+body[data-ui="tg"] .jc .jd{color:var(--gold2);font-weight:700;font-size:13px}
+body[data-ui="tg"] .jc small{font-size:12.5px;color:var(--muted)}
+body[data-ui="tg"] .js:not(.done):not(.cur) .jc{opacity:.78}
+body[data-ui="tg"] .mx{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body[data-ui="tg"] .mx>div{background:rgba(255,255,255,.04);border-radius:14px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+body[data-ui="tg"] .mx b{font-size:26px;line-height:1.1;color:var(--gold2);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:5px}
+body[data-ui="tg"] .mx b svg{width:22px;height:22px}
+body[data-ui="tg"] .mx span{font-size:12.5px;color:var(--muted)}
+body[data-ui="tg"] .tg-row small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+body[data-ui="tg"] .nav button{font-size:12px;padding-inline:0}
+body[data-ui="tg"] .nav .ni{width:46px}
+
+/* ===== المرحلة 8: صناديق المكافآت (تجميلية فقط) ===== */
+body[data-ui="tg"] .bx-grid{display:grid;grid-template-columns:1fr;gap:12px}
+body[data-ui="tg"] .bx{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--surface)}
+body[data-ui="tg"] .bx svg.chest{flex:none;width:72px;height:72px}
+body[data-ui="tg"] .bx .bb{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+body[data-ui="tg"] .bx h3{margin:0;font-size:16.5px}
+body[data-ui="tg"] .bx p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+body[data-ui="tg"] .bx.lock svg.chest{filter:grayscale(1);opacity:.55}
+body[data-ui="tg"] .bx.ready{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,196,81,.15)}
+body[data-ui="tg"] .bx.ready svg.chest{animation:bxshake 1.6s ease-in-out infinite}
+body[data-ui="tg"] .bx.open .ttl{color:var(--gold2);font-weight:800}
+@keyframes bxshake{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-6deg)}84%{transform:rotate(6deg)}92%{transform:rotate(-3deg)}}
+.tg-mbox svg.chest{width:110px;height:110px}
+.tg-mbox svg.chest .lid{transform-box:fill-box;transform-origin:left bottom;animation:bxlid .7s .15s ease-out forwards}
+@keyframes bxlid{to{transform:rotate(-38deg) translateY(-4px)}}
+.tg-mbox .ttl{font-size:21px;font-weight:800;color:#FFE19A}
+.tg-mbox .sm{font-size:12.5px;color:#9FB0C8}
+.nav.n5 button{font-size:12px}
+.cht-sum{margin:0}
+html{direction:rtl}</style>
+<div id="app" dir="rtl" lang="ar"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-compat.js"></script>
+<script>/* إعدادات التطبيق. عدّل هنا فقط. */
+window.CONFIG = {
+  appName: 'متابعة صلاة الجماعة',
+  schoolName: 'المدرسة',
+
+  /* التوقيت الذي يُحسب به اليوم (لاغوس = UTC+1). */
+  timeZone: 'Africa/Lagos',
+
+  /* نهاية اليوم: بعد منتصف الليل بهذا العدد من الدقائق (30 = 12:30 ليلًا).
+     بعده يُقفل تعديل اليوم. إن غيّرته غيّر معه ملف firestore.rules. */
+  dayEndsAtMinutes: 30,
+
+  /* أوقات التذكير (تُستعمل في المرحلة 3). */
+  reminders: { fajr: '07:00', night: '20:30' },
+
+  /* رسائل الاحتفال الافتراضية. type: jama (يوم كامل مع الجماعة) أو takbeer (يوم كامل بتكبيرة الإحرام)؛ days = عدد الأيام المتتالية المطلوبة */
+  defaultCelebrations: [
+    { id: 'c1', type: 'jama', days: 1, text: 'بارك الله فيك، لحقت الجماعة يومًا كاملًا' },
+    { id: 'c2', type: 'takbeer', days: 1, text: 'بارك الله فيك، لحقت تكبيرة الإحرام يومًا كاملًا، هذا إنجاز عظيم' },
+    { id: 'c3', type: 'jama', days: 3, text: 'ما شاء الله، ثلاثة أيام متتالية مع الجماعة، واصل' },
+    { id: 'c4', type: 'jama', days: 7, text: 'ما شاء الله، سبعة أيام كاملة مع الجماعة. ثبّتك الله وزادك حرصًا' },
+    /* رسالة شكر صلاة الفجر: تظهر عند تسجيل الفجر مع الجماعة، ويعدّلها المدير من تبويب الاحتفالات */
+    { id: 'fajr', type: 'fajr', days: 0, on: true, text: 'بارك الله فيك، أنت من رجال الفجر' }
+  ],
+
+  /* ألصق هنا إعداد تطبيق الويب من Firebase (Project settings > Your apps).
+     ما دام apiKey فارغًا يعمل التطبيق بوضع تجريبي ببيانات وهمية. */
+  firebase: {
+    apiKey: 'AIzaSyAy8h6IaYAHK22080_DCLr1nWtR-UroMk8',
+    authDomain: 'salat-jamaa.firebaseapp.com',
+    projectId: 'salat-jamaa',
+    storageBucket: 'salat-jamaa.firebasestorage.app',
+    messagingSenderId: '91647379554',
+    appId: '1:91647379554:web:cb137f50dbd5687548293b'
+  },
+
+  /* بريد المدير (حساب جوجل المخصص للمدرسة). يدخل به المدير بزر «المتابعة بحساب جوجل» فقط.
+     ضع البريد نفسه في ملف firestore.rules أيضًا (الدالة adminEmails). */
+  adminEmails: ['errachad.ecole2021@gmail.com']
+};
+
+/* أدوات التاريخ. اليوم المنطقي ينتهي عند CONFIG.dayEndsAtMinutes بعد منتصف الليل. */
+window.U = (() => {
+  const C = window.CONFIG;
+  const pad = n => String(n).padStart(2, '0');
+
+  function partsIn(date) {
+    const f = new Intl.DateTimeFormat('en-CA', {
+      timeZone: C.timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    });
+    const o = {};
+    f.formatToParts(date).forEach(p => { o[p.type] = p.value; });
+    return o;
+  }
+
+  /* اليوم الذي يجري تسجيله الآن: YYYY-MM-DD */
+  function logicalDay(now = new Date()) {
+    const d = new Date(now.getTime() - C.dayEndsAtMinutes * 60000);
+    const p = partsIn(d);
+    return `${p.year}-${p.month}-${p.day}`;
+  }
+
+  function addDays(ymd, n) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    const t = new Date(Date.UTC(y, m - 1, d + n));
+    return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+  }
+
+  function daysInMonth(mon) {
+    const [y, m] = mon.split('-').map(Number);
+    return new Date(Date.UTC(y, m, 0)).getUTCDate();
+  }
+
+  function monthShift(mon, n) {
+    const [y, m] = mon.split('-').map(Number);
+    const t = new Date(Date.UTC(y, m - 1 + n, 1));
+    return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}`;
+  }
+
+  /* تنسيق تاريخ YYYY-MM-DD بأرقام لاتينية */
+  function fmt(ymd, opts, loc = 'ar-u-nu-latn') {
+    return new Intl.DateTimeFormat(loc, { timeZone: 'UTC', ...opts }).format(new Date(ymd + 'T12:00:00Z'));
+  }
+  const monthLabel = mon => fmt(mon + '-01', { month: 'long', year: 'numeric' });
+  const hijri = ymd => fmt(ymd, { day: 'numeric', month: 'long', year: 'numeric' }, 'ar-SA-u-ca-islamic-umalqura-nu-latn');
+
+  return { pad, logicalDay, addDays, daysInMonth, monthShift, fmt, monthLabel, hijri };
+})();
+
+/* واجهة بيانات تجريبية (في الذاكرة). تعمل عندما يكون إعداد Firebase فارغًا. */
+window.DemoBackend = (() => {
+  const U = window.U;
+  const demo = true;
+  let onUser = () => {};
+  let current = null;
+
+  const rng = (seed => () => {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  })(20261206);
+
+  const names = ['أحمد المحمد', 'محمد الصالح', 'عبد الله الخطيب', 'يوسف العلي', 'إبراهيم السعيد', 'خالد الأمين',
+    'عمر الحسن', 'سالم الفاضل', 'عثمان البدوي', 'ياسر النجار', 'حمزة الرفاعي', 'بلال القاسم'];
+  const today = U.logicalDay();
+
+  const users = [{ uid: 'demo-admin', name: 'مدير المدرسة', email: 'admin@example.com', role: 'admin', approved: true, joined: U.addDays(today, -400) }];
+  names.forEach((n, i) => users.push({
+    uid: 'demo-t' + i, name: n, email: `teacher${i + 1}@example.com`, role: 'teacher', approved: true,
+    joined: U.addDays(today, -300 + i * 7)
+  }));
+
+  /* سجلات الأيام السابقة: لكل أستاذ ميل مختلف */
+  const logs = new Map();
+  users.filter(u => u.role === 'teacher').forEach((u, i) => {
+    const piety = 0.3 + ((i * 0.37 + 0.55) % 1) * 0.65;
+    const takbeer = piety * 0.75, late = piety * 0.25;
+    const miss = 0.02 + ((i * 0.53) % 1) * 0.18;
+    for (let k = 1; k <= 100; k++) {
+      const day = U.addDays(today, -k);
+      if (day < u.joined) break;
+      const rec = { uid: u.uid, day, month: day.slice(0, 7) };
+      let any = false;
+      ['fajr', 'maghrib', 'isha'].forEach(p => {
+        if (rng() < miss) return;
+        const r = rng();
+        rec[p] = r < takbeer * 0.25 ? 'wait' : r < takbeer ? 'takbeer' : r < takbeer + late ? 'late' : 'alone';
+        any = true;
+        if (rec[p] === 'wait' && (k * 7 + i * 3 + p.length) % 5 === 0) rec[p + '_imam'] = true;
+        else if (rec[p] === 'takbeer' && (k + i) % 23 === 0) rec[p] = 'imam';
+      });
+      if (any) logs.set(u.uid + '_' + day, rec);
+    }
+  });
+
+  let celebs = null;
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  async function init(cb) { onUser = cb; onUser(null); }
+  async function signInDemo(role) {
+    current = role === 'admin' ? users[0] : users[1];
+    onUser(clone(current));
+  }
+  async function signOut() { current = null; onUser(null); }
+  const noReal = () => { throw new Error('demo'); };
+
+  async function getMyLogs(month) {
+    await wait(60);
+    return [...logs.values()].filter(l => l.uid === current.uid && l.month === month).map(clone);
+  }
+  async function getAllMyLogs() {
+    await wait(60);
+    return [...logs.values()].filter(l => l.uid === current.uid).map(clone);
+  }
+  async function saveLog(day, prayer, status, imam) {
+    await wait(120);
+    if (day !== U.logicalDay()) throw new Error('locked');
+    const id = current.uid + '_' + day;
+    const rec = logs.get(id) || { uid: current.uid, day, month: day.slice(0, 7) };
+    rec[prayer] = status;
+    if (imam && status === 'wait') rec[prayer + '_imam'] = true; else delete rec[prayer + '_imam'];
+    logs.set(id, rec);
+  }
+  async function getLogs(month) {
+    await wait(120);
+    return [...logs.values()].filter(l => !month || l.month === month).map(clone);
+  }
+  async function listUsers() { await wait(60); return clone(users); }
+  async function saveName(name) { current.name = name; return clone(current); }
+  async function refreshProfile() { return clone(current); }
+
+  return { demo, init, signInDemo, signOut, signInGoogle: noReal, signInEmail: noReal, signUpEmail: noReal,
+    resetPassword: noReal, getMyLogs, getAllMyLogs, saveLog, getLogs, listUsers, saveName, refreshProfile,
+    getCelebrations: async () => clone(celebs || window.CONFIG.defaultCelebrations),
+    saveCelebrations: async list => { celebs = clone(list); } };
+})();
+
+/* خلفية Firebase الحقيقية: الدخول (Authentication) والبيانات (Firestore).
+   تُستعمل عندما يُملأ CONFIG.firebase.apiKey. البيانات:
+   users/{uid}            ملف الأستاذ: name, email, role, approved, joined
+   logs/{uid}_{YYYY-MM-DD} سجل اليوم: uid, day, month, fajr/maghrib/isha (+ *_imam)
+   settings/celebrations  { list: [...] } رسائل الاحتفال ورسالة الفجر */
+window.FirebaseBackend = (() => {
+  const C = window.CONFIG, U = window.U;
+  const demo = false;
+  let auth = null, db = null, onUser = () => {}, pendingName = null;
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const admins = (C.adminEmails || []).map(e => String(e).trim().toLowerCase()).filter(Boolean);
+  /* المدير: بريده في القائمة، والبريد موثّق (دخول جوجل). والقواعد تتحقق من الأمر نفسه في الخادم. */
+  const isAdminUser = fu => !!fu && fu.emailVerified === true && admins.includes((fu.email || '').toLowerCase());
+  const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'unavailable' }), ms))]);
+  const needSdk = () => { if (!window.firebase || !firebase.auth || !firebase.firestore) throw { code: 'sdk' }; };
+
+  async function loadProfile(fu) {
+    const ref = db.collection('users').doc(fu.uid);
+    const snap = await ref.get();
+    let d;
+    if (!snap.exists) {
+      d = { name: (pendingName || fu.displayName || '').trim().slice(0, 60), email: fu.email || '', role: isAdminUser(fu) ? 'admin' : 'teacher', approved: true, joined: U.logicalDay() };
+      await ref.set(d);
+    } else {
+      d = snap.data();
+      if (isAdminUser(fu) && d.role !== 'admin') { await ref.update({ role: 'admin' }); d.role = 'admin'; }
+    }
+    pendingName = null;
+    const name = (d.name || '').trim();
+    return { uid: fu.uid, name, email: d.email || fu.email || '', role: isAdminUser(fu) ? 'admin' : 'teacher', approved: true, joined: d.joined, needsName: name.length < 3 };
+  }
+
+  async function init(cb) {
+    needSdk();
+    onUser = cb;
+    if (!firebase.apps.length) firebase.initializeApp(C.firebase);
+    auth = firebase.auth(); auth.languageCode = 'ar';
+    db = firebase.firestore();
+    try { db.settings({ experimentalAutoDetectLongPolling: true }); } catch (_) {}
+    auth.getRedirectResult().catch(e => console.warn('redirect', e));
+    auth.onAuthStateChanged(async fu => {
+      if (!fu) { onUser(null); return; }
+      try { onUser(await loadProfile(fu)); }
+      catch (e) { console.error(e); onUser(null, e); }
+    });
+  }
+
+  async function signInGoogle() {
+    needSdk();
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try { await auth.signInWithPopup(provider); }
+    catch (e) {
+      if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) { await auth.signInWithRedirect(provider); return; }
+      throw e;
+    }
+  }
+  async function signInEmail(email, pass) { await auth.signInWithEmailAndPassword(email, pass); }
+  async function signUpEmail(name, email, pass) {
+    pendingName = String(name).trim().slice(0, 60);
+    try {
+      const cred = await auth.createUserWithEmailAndPassword(email, pass);
+      await cred.user.updateProfile({ displayName: pendingName });
+    } catch (e) { pendingName = null; throw e; }
+  }
+  async function resetPassword(email) { await auth.sendPasswordResetEmail(email); }
+  async function signOut() { await auth.signOut(); }
+
+  async function saveName(name) {
+    const fu = auth.currentUser; if (!fu) throw { code: 'auth/user-not-found' };
+    name = String(name).trim().slice(0, 60);
+    await fu.updateProfile({ displayName: name });
+    await db.collection('users').doc(fu.uid).update({ name });
+    return loadProfile(fu);
+  }
+  async function refreshProfile() { return loadProfile(auth.currentUser); }
+
+  const mine = () => { const fu = auth.currentUser; if (!fu) throw { code: 'auth/user-not-found' }; return fu.uid; };
+  async function getMyLogs(month) {
+    const snap = await db.collection('logs').where('uid', '==', mine()).where('month', '==', month).get();
+    return snap.docs.map(d => d.data());
+  }
+  async function getAllMyLogs() {
+    const snap = await db.collection('logs').where('uid', '==', mine()).get();
+    return snap.docs.map(d => d.data());
+  }
+  /* يكتب الصلاة وعلامة الإمامة معًا. يرفض الخادم أي يوم غير اليوم الحالي (قفل اليوم في firestore.rules). */
+  async function saveLog(day, prayer, status, imam) {
+    if (!navigator.onLine) throw { code: 'unavailable' };
+    if (day !== U.logicalDay()) throw { code: 'locked' };
+    const uid = mine(), FV = firebase.firestore.FieldValue;
+    const data = { uid, day, month: day.slice(0, 7), [prayer]: status };
+    data[prayer + '_imam'] = (imam && status === 'wait') ? true : FV.delete();
+    await timeout(db.collection('logs').doc(uid + '_' + day).set(data, { merge: true }), 12000);
+  }
+  async function getLogs(month) {
+    let q = db.collection('logs');
+    if (month) q = q.where('month', '==', month);
+    return (await q.get()).docs.map(d => d.data());
+  }
+  async function listUsers() {
+    return (await db.collection('users').get()).docs.map(d => ({ uid: d.id, ...d.data() }));
+  }
+
+  async function getCelebrations() {
+    const dflt = clone(C.defaultCelebrations);
+    const snap = await db.collection('settings').doc('celebrations').get();
+    if (!snap.exists || !Array.isArray(snap.data().list)) return dflt;
+    const list = snap.data().list;
+    if (!list.some(c => c.type === 'fajr')) list.push(dflt.find(c => c.type === 'fajr'));
+    return list;
+  }
+  async function saveCelebrations(list) {
+    await db.collection('settings').doc('celebrations').set({ list: clone(list), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  }
+
+  return { demo, init, signInGoogle, signInEmail, signUpEmail, resetPassword, signOut, saveName, refreshProfile,
+    getMyLogs, getAllMyLogs, saveLog, getLogs, listUsers, getCelebrations, saveCelebrations };
+})();
+
+/* واجهة التطبيق: شاشات الدخول والأستاذ والمدير. */
+(() => {
+  'use strict';
+  const C = window.CONFIG, U = window.U;
+  const real = !!(C.firebase && C.firebase.apiKey);
+  const B = real ? window.FirebaseBackend : window.DemoBackend;
+
+  const PRAYERS = [
+    { id: 'fajr', name: 'الفجر', letter: 'ف' },
+    { id: 'maghrib', name: 'المغرب', letter: 'م' },
+    { id: 'isha', name: 'العشاء', letter: 'ع' }
+  ];
+  const STATUS = {
+    wait: { label: 'انتظرت إقامة الصلاة في المسجد', short: 'انتظر الإقامة', cls: 'b', icon: 'clock' },
+    imam: { label: 'صليتُ إمامًا (تُضغط مع «انتظرت»)', short: 'صليتُ إمامًا', cls: 'im', icon: 'star' },
+    takbeer: { label: 'لحقت تكبيرة الإحرام', short: 'تكبيرة الإحرام', cls: 'g', icon: 'check' },
+    late: { label: 'استدركت', short: 'استدراك', cls: 'o', icon: 'half' },
+    alone: { label: 'لم أصل مع الجماعة', short: 'منفردًا', cls: 'r', icon: 'cross' }
+  };
+  const PTS = { wait: 7, imam: 0, takbeer: 5, late: 1, alone: 0 };
+  const IMAM_BONUS = 3; /* نقاط إضافية تُحتسب فقط عند اجتماع «إمامًا» مع «انتظرت» */
+  const CTYPES = { jama: 'مع الجماعة', takbeer: 'بتكبيرة الإحرام' };
+  const SORTS = [
+    { id: 'points', label: 'الأكثر نقاطًا' },
+    { id: 'alone', label: 'الأكثر تركًا للجماعة' },
+    { id: 'jama', label: 'الأكثر صلاةً مع الجماعة' },
+    { id: 'takbeer', label: 'الأكثر لحاقًا بالتكبيرة' },
+    { id: 'wait', label: 'الأكثر انتظارًا لإقامة الصلاة' }
+  ];
+
+  const ICON = {
+    clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.8l6-.8z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    half: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/></svg>',
+    cross: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
+    out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    right: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    left: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    users: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="currentColor"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z" fill="currentColor"/><circle cx="17" cy="9" r="2.6" fill="currentColor" opacity=".6"/><path d="M17 14c2.8 0 4.5 1.9 4.5 4.5V20H17.5" fill="currentColor" opacity=".6"/></svg>',
+    inbox: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l2.5-7h11L20 13v6H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M4 13h5l1 2h4l1-2h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+    today: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 10h16M8 3v4M16 3v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="1.8" fill="currentColor"/></svg>',
+    list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.5" fill="currentColor"/><circle cx="4.5" cy="12" r="1.5" fill="currentColor"/><circle cx="4.5" cy="18" r="1.5" fill="currentColor"/></svg>',
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8.5a1 1 0 01-1 1h-4.5v-6h-5v6H5a1 1 0 01-1-1z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+    chart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M8 15l3.5-4 3 2.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4.5 20c.6-4 3.8-6 7.5-6s6.9 2 7.5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A7FF"/><stop offset=".55" stop-color="#8E5CF0"/><stop offset="1" stop-color="#5B2FB8"/></linearGradient></defs><path d="M7 3.5h10l5 6-10 11.5L2 9.5z" fill="url(#gm)" stroke="#5B2FB8" stroke-width="1.1" stroke-linejoin="round"/><path d="M7 3.5l2.5 6h5l2.5-6z" fill="#E9DCFF" fill-opacity=".55"/><path d="M2 9.5l7.5 0L12 21z" fill="#5B2FB8" fill-opacity=".28"/><path d="M2 9.5h20M9.5 9.5L12 21l2.5-11.5M7 3.5l2.5 6M17 3.5l-2.5 6" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width=".8" stroke-linejoin="round"/></svg>'
+  };
+
+  ICON.gear = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M18.4 5.6l-1.9 1.9M7.5 16.5l-1.9 1.9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  ICON.flame = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 3-1.2 4.6-2.8 6.4C7.6 10.7 6.5 12.4 6.5 14.6a5.5 5.5 0 0011 0c0-2-.9-3.4-2-4.6.1 1.4-.4 2.4-1.200 3 .3-3.200-.9-6.700-2.300-10.500z" fill="currentColor"/></svg>';
+  ICON.trophy = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1.5A3.5 3.5 0 007.5 11M17 6h3v1.5a3.500 3.500 0 01-3.500 3.500M12 14v4M8.500 20h7" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  ICON.route = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="18" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6 15.6c0-6 12-3.2 12-7.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 4.2"/></svg>';
+
+  const S = {
+    user: null, screen: 'loading', tab: 'today', day: U.logicalDay(),
+    authMode: 'login', myMonth: U.logicalDay().slice(0, 7), myLogs: {},
+    celeb: JSON.parse(JSON.stringify(C.defaultCelebrations)),
+    admin: { period: U.logicalDay().slice(0, 7), sort: 'name', q: '', users: [], logs: [], open: null, loaded: false }
+  };
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const root = () => $('#app');
+
+  function toast(msg, bad) {
+    const t = $('#toast');
+    t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
+    clearTimeout(toast.h); toast.h = setTimeout(() => { t.className = 'toast'; }, 2200);
+  }
+
+  function errText(e) {
+    const c = (e && (e.code || e.message)) || '';
+    const map = {
+      'auth/invalid-credential': 'البريد أو كلمة المرور غير صحيحة.',
+      'auth/wrong-password': 'البريد أو كلمة المرور غير صحيحة.',
+      'auth/user-not-found': 'البريد أو كلمة المرور غير صحيحة.',
+      'auth/invalid-email': 'البريد الإلكتروني غير صالح.',
+      'auth/email-already-in-use': 'هذا البريد مسجّل من قبل. جرّب تسجيل الدخول.',
+      'auth/weak-password': 'كلمة المرور ضعيفة. استعمل 6 أحرف على الأقل.',
+      'auth/missing-password': 'اكتب كلمة المرور.',
+      'auth/network-request-failed': 'لا يوجد اتصال بالإنترنت.',
+      'auth/too-many-requests': 'محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.',
+      'auth/popup-closed-by-user': 'أُغلقت نافذة جوجل قبل إتمام الدخول.',
+      'auth/cancelled-popup-request': 'أُغلقت نافذة جوجل قبل إتمام الدخول.',
+      'auth/popup-blocked': 'منع المتصفح نافذة جوجل. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.',
+      'auth/unauthorized-domain': 'عنوان التطبيق غير مضاف إلى النطاقات المصرّح بها في Firebase.',
+      'auth/operation-not-allowed': 'طريقة الدخول هذه غير مفعّلة في Firebase.',
+      'auth/user-disabled': 'هذا الحساب موقوف.',
+      'sdk': 'تعذّر تحميل مكتبات Firebase. تحقق من الإنترنت.',
+      'permission-denied': 'لا يُسمح بهذا الإجراء. قد يكون اليوم انتهى أو حسابك غير مفعّل.',
+      'unavailable': 'تعذّر الاتصال بالخادم. تحقق من الإنترنت.',
+      'locked': 'انتهى هذا اليوم ولا يمكن تعديله.',
+      'demo': 'هذا وضع تجريبي. استعمل أزرار الدخول التجريبي.',
+      'x-name': 'اكتب اسمك الكامل (3 أحرف على الأقل).'
+    };
+    return map[c] || 'حدث خطأ غير متوقع. أعد المحاولة.';
+  }
+
+  /* ---------- الإحصاءات ---------- */
+  const prayerPts = (l, p) => { const v = l && l[p]; return (PTS[v] || 0) + (v === 'wait' && l[p + '_imam'] ? IMAM_BONUS : 0); };
+  const dayPts = l => l ? PRAYERS.reduce((a, p) => a + prayerPts(l, p.id), 0) : 0;
+  /* أقصى نقاط يمكن بلوغها في اليوم: 21، وتزيد 3 لكل صلاة صُلّيت فيها إمامًا */
+  const dayMax = l => 21 + IMAM_BONUS * PRAYERS.filter(p => l && (l[p.id] === 'imam' || (l[p.id] === 'wait' && l[p.id + '_imam']))).length;
+  const optOn = (l, p, k) => k === 'imam' ? (l[p] === 'imam' || (l[p] === 'wait' && !!l[p + '_imam'])) : l[p] === k;
+  const optPts = k => k === 'imam' ? IMAM_BONUS : PTS[k];
+  function chipHtml(l, p) {
+    const v = l[p];
+    if (!v) return '<span class="chip idle">لم يُسجَّل</span>';
+    const both = v === 'wait' && l[p + '_imam'];
+    return `<span class="chip ${STATUS[v].cls}">${STATUS[v].short}${both ? ' · إمامًا' : ''}</span>`;
+  }
+  const hintHtml = (l, p) => l[p] === 'imam' ? '<p class="note small imhint">سُجّلت إمامًا، لكن النقاط لا تُحتسب حتى تضغط «انتظرت إقامة الصلاة في المسجد» أيضًا.</p>' : '';
+  function dayLevel(l) {
+    if (!l || !PRAYERS.every(p => l[p.id] && l[p.id] !== 'alone')) return 0;
+    return PRAYERS.every(p => l[p.id] === 'wait' || l[p.id] === 'takbeer' || l[p.id] === 'imam') ? 2 : 1;
+  }
+  function streakTo(day, min = 1) {
+    let n = 0, d = day;
+    while (n < 400 && dayLevel(myLogOf(d)) >= min) { n++; d = U.addDays(d, -1); }
+    return n;
+  }
+  function chartSvg(month, byDay, lastDay, joined) {
+    const n = U.daysInMonth(month), W = 320, H = 140, pl = 24, pr = 8, pt = 10, pb = 20;
+    const x = d => W - pr - (d - 1) * (W - pl - pr) / Math.max(1, n - 1);
+    const top = Math.max(21, Math.ceil(Math.max(0, ...Object.values(byDay).map(dayPts)) / 7) * 7);
+    const y = v => pt + (H - pt - pb) * (1 - v / top);
+    const pts = [];
+    for (let d = 1; d <= n; d++) {
+      const day = `${month}-${U.pad(d)}`;
+      if (day > lastDay || (joined && day < joined)) continue;
+      pts.push([x(d), y(dayPts(byDay[day]))]);
+    }
+    const grid = [0, 7, 14, 21, 28, 35].filter(v => v <= top).map(v => `<line class="gl" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 4}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join('');
+    const xl = [1, 5, 10, 15, 20, 25, n].filter((d, i, a) => a.indexOf(d) === i).map(d => `<text x="${x(d)}" y="${H - 5}" text-anchor="middle">${d}</text>`).join('');
+    const line = pts.map(q => q.join(',')).join(' ');
+    const area = pts.length > 1 ? `<polygon class="ar" points="${pts[0][0]},${y(0)} ${line} ${pts[pts.length - 1][0]},${y(0)}"/><polyline class="ln" points="${line}"/>` : '';
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="مخطط نقاط الأيام">${grid}${xl}${area}${pts.map(q => `<circle class="pt" cx="${q[0]}" cy="${q[1]}" r="2.6"/>`).join('')}</svg>`;
+  }
+  function celebrate(list) {
+    if (!list.length) return false;
+    if (document.querySelector('.celebrate')) { setTimeout(() => celebrate(list), 800); return true; } /* تنتظر حتى تُغلق النافذة الحالية */
+    const c = list[Math.floor(Math.random() * list.length)], text = c.text, big = c.days >= 7;
+    const cols = ['--g', '--o', '--r', '--bl', '--accent'];
+    const bits = !FX.on ? '' : Array.from({ length: big ? 140 : 60 }, () => `<i style="left:${Math.random() * 100}%;background:var(${cols[Math.floor(Math.random() * 5)]});animation-duration:${2 + Math.random() * 2.5}s;animation-delay:${Math.random() * (big ? 1.5 : .8)}s;transform:rotate(${Math.random() * 360}deg)"></i>`).join('');
+    const el = document.createElement('div');
+    el.className = 'celebrate' + (big ? ' big' : '');
+    el.setAttribute('role', 'status');
+    el.innerHTML = bits + `<div class="cel-card" role="dialog" aria-label="تهنئة"><div class="cel-ic">${ICON.coin}</div><div>${esc(text)}</div><button class="btn primary small">آمين</button></div>`;
+    document.body.appendChild(el);
+    const close = () => el.remove();
+    el.querySelector('button').onclick = close;
+    el.addEventListener('click', e => { if (e.target === el) close(); });
+    setTimeout(close, big ? 9000 : 6000);
+    return true;
+  }
+  function computeStats(u, userLogs, period, today) {
+    const s = { wait: 0, imam: 0, imamWith: 0, takbeer: 0, late: 0, alone: 0, recorded: 0, missing: null, expected: null };
+    let pastRecorded = 0;
+    userLogs.forEach(l => PRAYERS.forEach(p => {
+      const v = l[p.id];
+      if (v) { s[v]++; s.recorded++; if (l.day < today) pastRecorded++; if (v === 'wait' && l[p.id + '_imam']) s.imamWith++; }
+    }));
+    s.jama = s.wait + s.takbeer + s.late + s.imam;
+    s.imamTot = s.imam + s.imamWith;
+    s.points = s.wait * PTS.wait + s.takbeer * PTS.takbeer + s.late * PTS.late + s.imamWith * IMAM_BONUS;
+    if (period !== 'all') {
+      const first = period + '-01';
+      const last = period + '-' + U.pad(U.daysInMonth(period));
+      const start = u.joined && u.joined > first ? u.joined : first;
+      const end = [last, U.addDays(today, -1)].sort()[0];
+      const days = start <= end ? Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1 : 0;
+      s.expected = days * 3;
+      s.missing = Math.max(0, s.expected - pastRecorded);
+    }
+    return s;
+  }
+
+  function adminRows() {
+    const A = S.admin, today = S.day;
+    const by = new Map();
+    A.logs.forEach(l => { if (!by.has(l.uid)) by.set(l.uid, []); by.get(l.uid).push(l); });
+    let rows = A.users.filter(u => u.role === 'teacher').map(u => {
+      const logs = by.get(u.uid) || [];
+      return { u, logs, s: computeStats(u, logs, A.period, today) };
+    });
+    const q = A.q.trim();
+    if (q) rows = rows.filter(r => r.u.name.includes(q) || (r.u.email || '').toLowerCase().includes(q.toLowerCase()));
+    const byName = (a, b) => a.u.name.localeCompare(b.u.name, 'ar');
+    const key = { alone: r => r.s.alone, jama: r => r.s.jama, takbeer: r => r.s.takbeer + r.s.wait + r.s.imam, wait: r => r.s.wait, points: r => r.s.points };
+    rows.sort(A.sort === 'name' ? byName : (a, b) => (key[A.sort](b) - key[A.sort](a)) || byName(a, b));
+    return rows;
+  }
+
+  /* ---------- تحميل البيانات ---------- */
+  async function loadMine(month) {
+    if (!S.myLogs[month]) S.myLogs[month] = await B.getMyLogs(month);
+    return S.myLogs[month];
+  }
+  async function loadAdmin() {
+    const A = S.admin;
+    const [users, logs] = await Promise.all([B.listUsers(), B.getLogs(A.period === 'all' ? null : A.period)]);
+    A.users = users; A.logs = logs; A.loaded = true;
+  }
+  const myLogOf = day => (S.myLogs[day.slice(0, 7)] || []).find(l => l.day === day) || {};
+
+  /* ---------- القوالب ---------- */
+  function dot(v, dayState, name, im) {
+    const cls = v ? STATUS[v].cls : (dayState === 'future' ? 'fut' : 'miss');
+    const imm = v === 'wait' && im;
+    const t = v ? STATUS[v].short + (imm ? ' · صُلّيت إمامًا' : '') : (dayState === 'future' ? '' : 'لم يسجّل');
+    return `<span class="dot ${cls}${imm ? ' imm' : ''}" title="${name}: ${t}" role="img" aria-label="${name}: ${t}"></span>`;
+  }
+  const dots = (log, dayState) => PRAYERS.map(p => dot(log && log[p.id], dayState, p.name, log && log[p.id + '_imam'])).join('');
+
+  function authScreen() {
+    const signup = S.authMode === 'signup';
+    const forms = B.demo ? `
+      <p class="note">هذه نسخة تجريبية ببيانات وهمية. اختر نوع الدخول:</p>
+      <div class="stack">
+        <button class="btn primary" data-act="demo" data-role="teacher">دخول تجريبي كأستاذ</button>
+        <button class="btn" data-act="demo" data-role="admin">دخول تجريبي كمدير</button>
+      </div>` : `
+      <div class="seg" role="tablist">
+        <button role="tab" aria-selected="${!signup}" data-act="mode" data-mode="login">دخول</button>
+        <button role="tab" aria-selected="${signup}" data-act="mode" data-mode="signup">حساب جديد</button>
+      </div>
+      <form id="authForm" class="stack" novalidate>
+        ${signup ? '<label>الاسم الكامل<input id="fName" autocomplete="name" required></label>' : ''}
+        <label>البريد الإلكتروني<input id="fEmail" type="email" inputmode="email" autocomplete="email" dir="ltr" required></label>
+        <label>كلمة المرور<input id="fPass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" dir="ltr" required></label>
+        <div id="authErr" class="err" role="alert" hidden></div>
+        <button class="btn primary" type="submit">${signup ? 'إنشاء الحساب' : 'دخول'}</button>
+      </form>
+      <div class="or"><span>أو</span></div>
+      <button class="btn" data-act="google"><b class="g-mark">G</b> المتابعة بحساب جوجل</button>
+      ${signup ? '' : '<button class="link" data-act="reset">نسيت كلمة المرور؟</button>'}`;
+    return `<main class="auth wrap">
+      <div class="brand"><span class="logo" aria-hidden="true"><i class="g"></i><i class="o"></i><i class="r"></i></span>
+        <h1>${esc(C.appName)}</h1><p>${esc(C.schoolName)}</p></div>
+      ${forms}
+    </main>`;
+  }
+
+  function nameScreen() {
+    return `<main class="auth wrap">
+      <div class="brand"><h1>اكتب اسمك الكامل</h1><p>يظهر هذا الاسم للمدير في السجل.</p></div>
+      <form id="nameForm" class="stack" novalidate>
+        <label>الاسم الكامل<input id="fName" value="${esc(S.user.name)}" autocomplete="name" required></label>
+        <div id="authErr" class="err" role="alert" hidden></div>
+        <button class="btn primary" type="submit">متابعة</button>
+      </form></main>`;
+  }
+
+  function isTg() { return !!(S.user && (S.user.role === 'teacher' || S.user.role === 'admin')); }
+  function welcomeLine() {
+    const log = myLogOf(S.day), n = PRAYERS.filter(p => log[p.id]).length;
+    return n === 0 ? 'حيّاك الله، ابدأ يومك مع الجماعة' : n < 3 ? 'أحسنت، تابع بقية صلواتك' : 'بارك الله فيك، سجّلت صلوات اليوم';
+  }
+  function topBarTg() {
+    return `<header class="top"><div class="wrap row"><div class="tg-hello"><small>السلام عليكم</small><strong>${esc(S.user.name)}${S.user.role === 'admin' ? ' <span class="tag">مشرف</span>' : ''}</strong><em class="tg-wel">${welcomeLine()}</em></div>
+      <div class="tg-hr">${coinBox()}<button class="icon-btn" data-act="tab" data-tab="me" aria-label="الإعدادات">${ICON.gear}</button></div></div></header>${B.demo ? '<div class="demo-bar">نسخة تجريبية ببيانات وهمية</div>' : ''}`;
+  }
+  function meTab() {
+    return `<div class="wrap page"><section class="tg-card"><h2>${esc(S.user.name)}</h2><p class="note">${esc(S.user.email || '')}</p><p class="note">${S.user.role === 'admin' ? 'حساب مشرف' : 'حساب أستاذ'}</p></section><section class="tg-card"><h3>الإعدادات</h3><label class="tg-row"><span>المؤثرات الصوتية</span><input type="checkbox" id="sndToggle" ${SND.on ? 'checked' : ''}></label><label class="tg-row"><span>الحركات الاحتفالية<small>الجواهر الطائرة والقصاصات واللمعة</small></span><input type="checkbox" id="fxToggle" ${FX.on ? 'checked' : ''}></label><p class="note small">تُحفظ هذه الإعدادات على هذا الجهاز فقط.</p></section><button class="btn danger" data-act="logout">${ICON.out}&nbsp; تسجيل الخروج</button></div>`;
+  }
+  function topBar() {
+    if (isTg()) return topBarTg();
+    return `<header class="top"><div class="wrap row">
+      <div><strong>${esc(S.user.name)}</strong>${S.user.role === 'admin' ? '<span class="tag">مشرف</span>' : ''}</div>
+      <button class="icon-btn" data-act="logout" aria-label="تسجيل الخروج">${ICON.out}</button>
+    </div></header>${B.demo ? '<div class="demo-bar">نسخة تجريبية ببيانات وهمية</div>' : ''}`;
+  }
+
+  function navBar() {
+    const admin = S.user.role === 'admin';
+    if (isTg()) return `<nav class="nav">${[['today', 'الرئيسية', 'home'], ['journey', 'رحلتي', 'route'], ['ach', 'إنجازاتي', 'trophy'], ['mine', 'إحصائياتي', 'chart'], admin ? ['admin', 'الإدارة', 'users'] : ['me', 'حسابي', 'user']].map(([id, label, ic]) => `
+      <button data-act="tab" data-tab="${id}" aria-current="${S.tab === id}">
+        <span class="ni">${ICON[ic]}</span>${label}</button>`).join('')}</nav>`;
+    const items = (admin ? [['teachers', 'الأساتذة', 'users'], ['tchart', 'المخطط', 'chart'], ['celeb', 'الاحتفالات', 'star']] : [])
+      .concat([['today', 'اليوم', 'today'], ['mine', 'سجلّي', 'list']]);
+    return `<nav class="nav${items.length > 4 ? ' n5' : ''}">${items.map(([id, label, ic]) => `
+      <button data-act="tab" data-tab="${id}" aria-current="${S.tab === id}">
+        <span class="ni">${ICON[ic]}</span>${label}</button>`).join('')}</nav>`;
+  }
+
+
+  /* ---------- مقارنة الأساتذة: عمود لكل أستاذ مع اختيار المقياس والفرز ---------- */
+  const CMP_METRICS = [
+    ['wait', 'انتظار الصلاة', 'فرز حسب انتظار الصلاة', '#2F78D6', '#8CC2FF'],
+    ['late', 'صلاة الاستدراك', 'فرز حسب صلاة الاستدراك', '#E07A1F', '#FFB36B'],
+    ['takbeer', 'تكبيرة الإحرام', 'فرز حسب تكبيرة الإحرام', '#2A9A63', '#7BE0AE'],
+    ['jama', 'صلاة الجماعة', 'فرز حسب صلاة الجماعة (انتظار + تكبيرة + استدراك)', '#E0A526', '#FFE19A']
+  ];
+  function cmpRows() {
+    const A = S.admin, m = A.metric || 'jama', by = new Map();
+    A.logs.forEach(l => { if (!by.has(l.uid)) by.set(l.uid, []); by.get(l.uid).push(l); });
+    const rows = A.users.filter(u => u.role === 'teacher').map(u => ({ u, s: computeStats(u, by.get(u.uid) || [], A.period, S.day) }));
+    const byName = (a, b) => a.u.name.localeCompare(b.u.name, 'ar'), v = r => r.s[m];
+    rows.sort((a, b) => (v(b) - v(a)) || byName(a, b));
+    return rows;
+  }
+  function cmpLabels(rows) {
+    const pre = ['عبد', 'أبو', 'ابو', 'أبي', 'ابن', 'بن'];
+    const base = rows.map(r => { const w = r.u.name.trim().split(/\s+/); return pre.includes(w[0]) && w[1] ? w[0] + ' ' + w[1] : w[0]; });
+    return rows.map((r, i) => base.filter(x => x === base[i]).length > 1 ? r.u.name.trim().split(/\s+/).slice(0, 2).join(' ') : base[i]);
+  }
+  function cmpBody() {
+    const A = S.admin, m = A.metric || 'jama', M = CMP_METRICS.find(x => x[0] === m), rows = cmpRows();
+    if (!rows.length) return '<p class="note empty">لا يوجد أساتذة مفعّلون بعد.</p>';
+    const labels = cmpLabels(rows), max = Math.max(1, ...rows.map(r => r.s[m])), H = 140;
+    const cols = rows.map((r, i) => {
+      const v = r.s[m], h = v ? Math.max(4, Math.round(v / max * H)) : 0, on = A.cmpSel === r.u.uid;
+      return `<button class="cc${on ? ' on' : ''}" data-act="cbar" data-uid="${esc(r.u.uid)}" aria-pressed="${on}" aria-label="${esc(r.u.name)}: ${v}">
+        <span class="cplot"><span class="cv">${v || '–'}</span><i style="height:${h}px"></i></span><span class="cl">${esc(labels[i])}</span></button>`;
+    }).join('');
+    const sel = rows.find(r => r.u.uid === A.cmpSel);
+    let det = '<p class="note small cmp-hint">اضغط على أي عمود لعرض تفاصيل الأستاذ.</p>';
+    if (sel) {
+      const s = sel.s, pct = s.recorded ? Math.round(s.jama * 100 / s.recorded) : 0;
+      det = `<div class="cmp-d"><h4>${esc(sel.u.name)}</h4><div class="cmp-n">
+        <div class="j"><b>${s.jama}</b><span>الجماعة</span></div><div class="g"><b>${s.takbeer}</b><span>التكبيرة</span></div>
+        <div class="o"><b>${s.late}</b><span>الاستدراك</span></div><div class="b"><b>${s.wait}</b><span>الانتظار</span></div>
+        <div class="r"><b>${s.alone}</b><span>منفردًا</span></div></div>
+        <p class="note small">${s.recorded ? pct + '% من صلواته المسجّلة مع الجماعة' : 'لا سجلات في هذه الفترة'}</p></div>`;
+    }
+    return `<div class="cmp-wrap" style="--c1:${M[3]};--c2:${M[4]}"><div class="cmp-scroll" id="cmpScroll"><div class="cmp-cols">${cols}</div></div></div>${det}`;
+  }
+  function cmpTab() {
+    const A = S.admin, m = A.metric || 'jama', M = CMP_METRICS.find(x => x[0] === m);
+    if (!A.loaded) return '<div class="wrap page"><p class="note">جارٍ التحميل…</p></div>';
+    const n = A.users.filter(u => u.role === 'teacher').length;
+    return `<div class="wrap page cmp">
+      <p class="cmp-lab">الفرز حسب</p>
+      <div class="seg s2x2 cmp-m" role="tablist">${CMP_METRICS.map(x => `<button role="tab" aria-selected="${m === x[0]}" data-act="amet" data-m="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <label class="fsel"><span>الشهر</span><select id="period" aria-label="الفترة">${periodOptions()}</select></label>
+      <section class="panel cmp-card"><h3>${M[2]}</h3><p class="note small">${n} أستاذ · ${A.period === 'all' ? 'كل الفترة' : U.monthLabel(A.period)} · الأعلى أولًا</p>
+        <div id="cmpBody">${cmpBody()}</div></section></div>`;
+  }
+  function repaintCmp() {
+    const box = $('#cmpBody'); if (!box) return;
+    const sc = $('#cmpScroll'), x = sc ? sc.scrollLeft : 0;
+    box.innerHTML = cmpBody();
+    const n = $('#cmpScroll'); if (n) n.scrollLeft = x;
+  }
+  const ADMIN_SUBS = [['teachers', 'الأساتذة'], ['cmp', 'المقارنة'], ['tchart', 'المخطط'], ['celeb', 'الاحتفالات']];
+  function adminTab() {
+    if (!S.user || S.user.role !== 'admin') return todayTab();
+    const sub = ADMIN_SUBS.some(x => x[0] === S.admin.sub) ? S.admin.sub : 'teachers';
+    const inner = { teachers: teachersTab, cmp: cmpTab, tchart: tchartTab, celeb: celebTab }[sub]();
+    return `<div class="wrap adm-sw"><div class="seg s4" role="tablist">${ADMIN_SUBS.map(([id, label]) => `<button role="tab" aria-selected="${sub === id}" data-act="asub" data-sub="${id}">${label}</button>`).join('')}</div></div>${inner}`;
+  }
+  function todayTab() { return isTg() ? todayTg() : todayClassic(); }
+  function todayClassic() {
+    const day = S.day, log = myLogOf(day);
+    const done = PRAYERS.filter(p => log[p.id]).length;
+    const wd = U.fmt(day, { weekday: 'long' });
+    const greg = U.fmt(day, { day: 'numeric', month: 'long', year: 'numeric' });
+    const cards = PRAYERS.map(p => {
+      const cur = log[p.id];
+      return `<section class="pcard">
+        <header><h3>${p.name}</h3>${chipHtml(log, p.id)}</header>
+        <div class="opts">${Object.entries(STATUS).map(([k, s]) => `
+          <button class="opt ${s.cls}${optOn(log, p.id, k) ? ' on' : ''}${k === 'wait' && cur === 'imam' ? ' halo' : ''}" data-act="set" data-p="${p.id}" data-s="${k}" aria-pressed="${optOn(log, p.id, k)}">
+            <span class="oi">${ICON[s.icon]}</span>${s.label}</button>`).join('')}</div>${hintHtml(log, p.id)}
+      </section>`;
+    }).join('');
+    const endTxt = `12:${U.pad(C.dayEndsAtMinutes)} بعد منتصف الليل`;
+    return `<div class="wrap page">
+      <div class="dayhead"><h2>${wd}</h2><p>${greg} · ${U.hijri(day)}</p>
+        <p class="sub">سجّلت ${done} من 3 · نقاط اليوم ${dayPts(log)} من ${dayMax(log)} · يُقفل تسجيل اليوم عند ${endTxt}</p></div>
+      ${cards}</div>`;
+  }
+
+  function mineTab() {
+    const mon = S.myMonth, logs = S.myLogs[mon];
+    const today = S.day;
+    const cur = today.slice(0, 7);
+    const sum = { wait: 0, imam: 0, takbeer: 0, late: 0, alone: 0 };
+    (logs || []).forEach(l => PRAYERS.forEach(p => { const v = l[p.id]; if (!v) return; sum[v]++; if (v === 'wait' && l[p.id + '_imam']) sum.imam++; }));
+    const n = U.daysInMonth(mon);
+    let list = '';
+    for (let d = n; d >= 1; d--) {
+      const day = `${mon}-${U.pad(d)}`;
+      const state = day > today ? 'future' : day === today ? 'today' : 'past';
+      if (state === 'future') continue;
+      const l = (logs || []).find(x => x.day === day);
+      list += `<li class="${state}"><span class="dn"><b>${d}</b>${U.fmt(day, { weekday: 'short' })}</span>
+        <span class="dots">${PRAYERS.map(p => `<span class="dl">${p.letter}${dot(l && l[p.id], state, p.name, l && l[p.id + '_imam'])}</span>`).join('')}</span>
+        <span class="st">${state === 'today' ? 'اليوم' : ICON.lock}</span></li>`;
+    }
+    return `<div class="wrap page">
+      ${monthNav(mon, 'mine', mon >= cur)}
+      <div class="panel"><div class="pts"><div><b>${(logs || []).reduce((a, l) => a + dayPts(l), 0)}</b><span>نقاط الشهر</span></div><div><b>${streakTo(dayLevel(myLogOf(today)) >= 1 ? today : U.addDays(today, -1))}</b><span>أيام كاملة متتالية</span></div><div><b>${dayPts(myLogOf(today))}</b><span>نقاط اليوم</span></div></div>
+        ${logs ? chartSvg(mon, Object.fromEntries(logs.map(l => [l.day, l])), today, null) : ''}</div>
+      ${isTg() && logs ? mineExtraTg(mon, logs) : ''}
+      <div class="sumrow">${Object.entries(STATUS).map(([k, s]) => `<div class="sum ${s.cls}"><b>${sum[k]}</b><span>${s.short}</span></div>`).join('')}</div>
+      ${logs ? `<ul class="days">${list}</ul>` : '<p class="note">جارٍ التحميل…</p>'}
+      <p class="note small">الأيام المنتهية مقفلة ولا يمكن تعديلها.</p></div>`;
+  }
+
+  function monthNav(mon, who, atEnd) {
+    return `<div class="mnav">
+      <button class="icon-btn" data-act="${who}-prev" aria-label="الشهر السابق">${ICON.right}</button>
+      <strong>${U.monthLabel(mon)}</strong>
+      <button class="icon-btn" data-act="${who}-next" aria-label="الشهر التالي" ${atEnd ? 'disabled' : ''}>${ICON.left}</button></div>`;
+  }
+
+  function periodOptions() {
+    const cur = U.logicalDay().slice(0, 7);
+    let o = '';
+    for (let i = 0; i < 12; i++) {
+      const m = U.monthShift(cur, -i);
+      o += `<option value="${m}" ${S.admin.period === m ? 'selected' : ''}>${U.monthLabel(m)}</option>`;
+    }
+    return o + `<option value="all" ${S.admin.period === 'all' ? 'selected' : ''}>كل الفترة</option>`;
+  }
+
+  /* ---------- رسالة شكر صلاة الفجر ---------- */
+  const fajrDefault = () => C.defaultCelebrations.find(c => c.type === 'fajr');
+  function fajrCfg() { const f = (S.celeb || []).find(c => c.type === 'fajr') || fajrDefault(); return { text: f.text, on: f.on !== false }; }
+  function fajrItem() {
+    let f = S.celeb.find(c => c.type === 'fajr');
+    if (!f) { f = { ...fajrDefault() }; S.celeb.push(f); }
+    return f;
+  }
+  function fajrRow() {
+    const f = fajrCfg();
+    return `<h3 class="ct">رسالة شكر صلاة الفجر</h3><div class="crow">
+        <p class="note small" style="margin:0">تظهر للأستاذ مرة واحدة في اليوم، حين يسجّل الفجر مع الجماعة (انتظرت أو تكبيرة الإحرام أو استدركت أو صليتُ إمامًا).</p>
+        <textarea data-fajr="text" aria-label="رسالة شكر الفجر">${esc(f.text)}</textarea>
+        <label class="ct"><input type="checkbox" data-fajr="on" ${f.on ? 'checked' : ''}> الرسالة مفعّلة</label>
+        <div class="row-actions"><button class="btn small" data-act="fjtest">تجربة الرسالة</button></div></div>`;
+  }
+  function celebTab() {
+    const rows = Object.entries(CTYPES).map(([t, name]) => {
+      const l = S.celeb.filter(c => c.type === t).sort((a, b) => a.days - b.days);
+      return `<h3 class="ct">أيام كاملة ${name} ${l.length ? '' : '· معطّل (لا احتفال)'}</h3>` + l.map(c => `<div class="crow">
+        <label class="ct">بعد كم يومًا متتاليًا؟ <input type="number" min="1" max="365" value="${Number(c.days) || 1}" data-cid="${esc(c.id)}" data-cf="days" style="width:80px" dir="ltr"></label>
+        <textarea data-cid="${esc(c.id)}" data-cf="text" aria-label="رسالة">${esc(c.text)}</textarea>
+        <div class="row-actions"><button class="btn small danger" data-act="cdel" data-cid="${esc(c.id)}">حذف</button></div></div>`).join('');
+    }).join('');
+    return `<div class="wrap page"><div class="dayhead"><h2>رسائل الاحتفال</h2>
+      <p class="sub">يظهر الاحتفال عند بلوغ الأستاذ هذا العدد من الأيام الكاملة المتتالية. ما بلغ 7 أيام فأكثر يُحتفل به بحفلة أكبر. إن حذفت كل رسائل نوع فلا احتفال له، وإن تعددت الرسائل لنفس المدة اختيرت واحدة عشوائيًا.</p></div>${fajrRow()}${rows}
+      <div class="crow"><strong>احتفال جديد</strong>
+        <select id="cType" aria-label="النوع">${Object.entries(CTYPES).map(([t, n]) => `<option value="${t}">أيام كاملة ${n}</option>`).join('')}</select>
+        <label class="ct">عدد الأيام المتتالية <input id="cDays" type="number" min="1" max="365" value="1" style="width:80px" dir="ltr"></label>
+        <textarea id="cText" placeholder="نص الرسالة"></textarea>
+        <button class="btn primary small" data-act="cadd">إضافة</button></div></div>`;
+  }
+  async function saveCelebs() {
+    if (B.saveCelebrations) await B.saveCelebrations(S.celeb);
+    else toast('الحفظ الدائم يُربط مع Firebase في المرحلة 2', true);
+  }
+  function teachersTab() {
+    const A = S.admin;
+    return `<div class="wrap page">
+      <div class="filters">
+        <input id="q" type="search" placeholder="ابحث باسم الأستاذ" value="${esc(A.q)}" aria-label="بحث بالاسم">
+        <div class="filters2">
+          <label class="fsel"><span>الشهر</span><select id="period" aria-label="الفترة">${periodOptions()}</select></label>
+          <label class="fsel"><span>الفرز</span><select id="sort" aria-label="الفرز">
+            <option value="name" ${A.sort === 'name' ? 'selected' : ''}>بدون فرز</option>
+            ${SORTS.map(x => `<option value="${x.id}" ${A.sort === x.id ? 'selected' : ''}>${x.label}</option>`).join('')}
+          </select></label>
+        </div>
+      </div>
+      <div class="legend"><span><i class="b"></i>انتظر الإقامة</span><span><i class="im"></i>إمامًا</span><span><i class="g"></i>لحق التكبيرة</span><span><i class="o"></i>استدرك</span><span><i class="r"></i>منفردًا</span><span><i class="m"></i>لم يسجّل</span></div>
+      <div id="tlist">${A.loaded ? teacherList() : '<p class="note">جارٍ التحميل…</p>'}</div></div>`;
+  }
+
+  function teacherList() {
+    const A = S.admin, rows = adminRows();
+    if (!rows.length) return `<p class="note empty">${A.q ? 'لا يوجد أستاذ بهذا الاسم.' : 'لا يوجد أساتذة مفعّلون بعد.'}</p>`;
+    const head = `<p class="count">${rows.length} أستاذ · ${A.period === 'all' ? 'كل الفترة' : U.monthLabel(A.period)}</p>`;
+    return head + rows.map((r, i) => {
+      const s = r.s, open = A.open === r.u.uid;
+      const total = A.period === 'all' ? Math.max(1, s.recorded) : Math.max(1, s.expected + (s.recorded - (s.expected - s.missing)));
+      const w = n => (n * 100 / total).toFixed(2);
+      const pct = s.recorded ? Math.round(s.jama * 100 / s.recorded) : 0;
+      return `<article class="trow${open ? ' open' : ''}">
+        <button class="thead" data-act="toggle" data-uid="${esc(r.u.uid)}" aria-expanded="${open}">
+          ${A.sort !== 'name' ? `<span class="rank">${i + 1}</span>` : ''}
+          <span class="tname">${esc(r.u.name)}<small>${s.recorded ? pct + '% مع الجماعة · ' + s.points + ' نقطة' + (s.imamTot ? ' · إمامًا ' + s.imamTot : '') : 'لا سجلات'}</small></span>
+          <span class="nums"><b class="b">${s.wait}</b><b class="g">${s.takbeer}</b><b class="o">${s.late}</b><b class="r">${s.alone}</b><b class="m">${s.missing ?? '–'}</b></span>
+        </button>
+        <div class="bar" aria-hidden="true"><i class="b" style="width:${w(s.wait)}%"></i><i class="g" style="width:${w(s.takbeer)}%"></i><i class="o" style="width:${w(s.late)}%"></i><i class="r" style="width:${w(s.alone)}%"></i><i class="m" style="width:${s.missing ? w(s.missing) : 0}%"></i></div>
+        ${open ? teacherDetail(r) : ''}
+      </article>`;
+    }).join('');
+  }
+
+
+  /* ---------- مخطط أستاذ (للمدير، قراءة فقط): قائمة منسدلة للتبديل بين الأساتذة ---------- */
+  function tchartTab() {
+    const A = S.admin;
+    if (!A.loaded) return '<div class="wrap page"><p class="note">جارٍ التحميل…</p></div>';
+    const teachers = A.users.filter(u => u.role === 'teacher').sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    if (!teachers.length) return '<div class="wrap page"><p class="note empty">لا يوجد أساتذة مفعّلون بعد.</p></div>';
+    const u = teachers.find(x => x.uid === A.cuid) || teachers[0];
+    const logs = A.logs.filter(l => l.uid === u.uid), s = computeStats(u, logs, A.period, S.day);
+    const full = logs.filter(l => dayLevel(l) >= 1).length, pct = s.recorded ? Math.round(s.jama * 100 / s.recorded) : 0;
+    const r = { u, logs, s };
+    return `<div class="wrap page">
+      <div class="filters2">
+        <label class="fsel"><span>الأستاذ</span><select id="cteacher" aria-label="الأستاذ">${teachers.map(t => `<option value="${esc(t.uid)}" ${t.uid === u.uid ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
+        <label class="fsel"><span>الشهر</span><select id="cperiod" aria-label="الفترة">${periodOptions()}</select></label>
+      </div>
+      <div class="panel cht-sum"><h3>${esc(u.name)}</h3><div class="pts">
+        <div><b>${s.points}</b><span>نقطة</span></div><div><b>${s.recorded ? pct + '%' : '–'}</b><span>مع الجماعة</span></div><div><b>${full}</b><span>أيام كاملة</span></div></div></div>
+      <div class="trow">${teacherDetail(r)}</div></div>`;
+  }
+  function teacherDetail(r) {
+    const A = S.admin, today = S.day;
+    let body = '';
+    if (A.period === 'all') {
+      const byM = {};
+      r.logs.forEach(l => { const m = byM[l.month] = byM[l.month] || { wait: 0, imam: 0, takbeer: 0, late: 0, alone: 0 }; PRAYERS.forEach(p => { const v = l[p.id]; if (!v) return; m[v]++; if (v === 'wait' && l[p.id + '_imam']) m.imam++; }); });
+      body = `<table class="mt"><thead><tr><th>الشهر</th><th class="b">انتظر</th><th class="g">التكبيرة</th><th class="o">استدراك</th><th class="r">منفردًا</th><th class="im">إمامًا</th></tr></thead><tbody>${
+        Object.keys(byM).sort().reverse().map(m => `<tr><td>${U.monthLabel(m)}</td><td>${byM[m].wait}</td><td>${byM[m].takbeer}</td><td>${byM[m].late}</td><td>${byM[m].alone}</td><td>${byM[m].imam}</td></tr>`).join('')
+        || '<tr><td colspan="6">لا سجلات</td></tr>'}</tbody></table>`;
+    } else {
+      const n = U.daysInMonth(A.period), first = A.period + '-01';
+      let cells = '';
+      for (let d = 1; d <= n; d++) {
+        const day = `${A.period}-${U.pad(d)}`;
+        const st = day > today ? 'future' : day === today ? 'today' : 'past';
+        const l = r.logs.find(x => x.day === day);
+        const before = r.u.joined && day < r.u.joined;
+        cells += `<div class="cell ${st}${before ? ' before' : ''}"><b>${d}</b><span class="dots">${dots(before ? {} : l, before ? 'future' : st)}</span></div>`;
+      }
+      body = `<div class="panel"><h3>نقاط الأيام</h3>${chartSvg(A.period, Object.fromEntries(r.logs.map(l => [l.day, l])), today, r.u.joined)}</div><div class="grid">${cells}</div><p class="note small">النقاط من اليمين: الفجر ثم المغرب ثم العشاء.</p>`;
+    }
+    return `<div class="detail">${body}
+      <div class="row-actions">      <span class="mail" dir="ltr">${esc(r.u.email || '')}</span></div></div>`;
+  }
+
+  /* ---------- العرض ---------- */
+  function render() {
+    const el = root();
+    document.body.dataset.ui = (S.screen === 'app' && isTg()) ? 'tg' : 'classic'; document.body.dataset.fx = FX.on ? '1' : '0';
+    if (S.screen === 'loading') { el.innerHTML = '<div class="splash"><span class="logo"><i class="b" style="background:var(--bl)"></i><i class="g"></i><i class="o"></i><i class="r"></i></span></div>'; return; }
+    if (S.screen === 'auth') { el.innerHTML = authScreen(); return; }
+    if (S.screen === 'name') { el.innerHTML = nameScreen(); return; }
+    const tabs = { today: todayTab, mine: mineTab, teachers: teachersTab, celeb: celebTab, me: meTab, ach: achTab, journey: journeyTab, tchart: tchartTab, admin: adminTab };
+    const scroll = window.scrollY;
+    el.innerHTML = topBar() + `<div class="body">${tabs[S.tab]()}</div>` + navBar();
+    window.scrollTo(0, scroll);
+  }
+
+  /* ---------- الأحداث ---------- */
+  async function guarded(fn, errId) {
+    try { await fn(); } catch (e) {
+      const box = errId && $(errId);
+      if (box) { box.textContent = errText(e); box.hidden = false; } else toast(errText(e), true);
+    }
+  }
+
+  /* ---------- المؤثرات الصوتية (مولّدة برمجيًا، بلا ملفات) ---------- */
+  const SND = {
+    ctx: null, on: true,
+    load() { try { this.on = localStorage.getItem('tg_sound') !== '0'; } catch (_) {} },
+    set(v) { this.on = v; try { localStorage.setItem('tg_sound', v ? '1' : '0'); } catch (_) {} },
+    unlock() {
+      try {
+        if (!this.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; this.ctx = new A(); }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      } catch (_) {}
+    },
+    tone(f, t0, d, type, v) {
+      const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.03);
+    },
+    play(name) {
+      if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
+      try {
+        if (name === 'coin') { this.tone(988, 0, 0.12, 'triangle', 0.07); this.tone(1319, 0.09, 0.24, 'triangle', 0.07); }
+        if (name === 'day') [523, 659, 784, 1047].forEach((f, i) => this.tone(f, i * 0.11, 0.32, 'sine', 0.06));
+      } catch (_) {}
+    }
+  };
+  SND.load();
+  /* الحركات الاحتفالية (جواهر طائرة، قصاصات، لمعة): تفضيل محلي على الجهاز */
+  const FX = {
+    on: true,
+    load() { try { this.on = localStorage.getItem('tg_fx') !== '0'; } catch (_) {} },
+    set(v) { this.on = v; try { localStorage.setItem('tg_fx', v ? '1' : '0'); } catch (_) {} document.body.dataset.fx = v ? '1' : '0'; }
+  };
+  FX.load();
+
+  /* ---------- رصيد الجواهر: مشتق من السجلات المحفوظة (كل نقطة = جوهرة) ---------- */
+  const fmtCoins = n => n == null ? '—' : n.toLocaleString('en-US');
+  const coinWord = n => n === 1 ? 'جوهرة واحدة' : n === 2 ? 'جوهرتان' : n <= 10 ? `${n} جواهر` : `${n} جوهرة`;
+  const reduced = () => !FX.on || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function coinBox() { return `<div class="tg-coin" id="coinBox" role="status" aria-label="رصيد الجواهر">${ICON.coin}<b id="coinNum">${fmtCoins(S.coins)}</b></div>`; }
+  function paintCoins(v) { const e = $('#coinNum'); if (e) e.textContent = fmtCoins(v); }
+  function tweenCoins(from, to, delay) {
+    const e0 = $('#coinNum');
+    if (!e0 || reduced()) { paintCoins(to); return; }
+    const t0 = performance.now() + delay, dur = 650;
+    (function step(now) {
+      const e = $('#coinNum'); if (!e) return;
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      e.textContent = fmtCoins(Math.round(from + (to - from) * k));
+      if (k < 1) requestAnimationFrame(step);
+    })(performance.now());
+  }
+  function flyCoins(prayer, status, n) {
+    const src = document.querySelector(`[data-act="set"][data-p="${prayer}"][data-s="${status}"]`), box = $('#coinBox');
+    if (!src || !box || reduced()) return;
+    const a = src.getBoundingClientRect(), b = box.getBoundingClientRect();
+    const sx = a.left + a.width / 2, sy = a.top + a.height / 2, dx = b.left + b.width / 2 - sx, dy = b.top + b.height / 2 - sy;
+    const plus = document.createElement('div');
+    plus.className = 'tg-plus'; plus.textContent = '+' + n; plus.style.left = (sx - 14) + 'px'; plus.style.top = (sy - 16) + 'px';
+    document.body.appendChild(plus);
+    plus.animate([{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translateY(-46px)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => plus.remove();
+    for (let i = 0; i < Math.min(n, 7); i++) {
+      const c = document.createElement('div');
+      c.className = 'tg-fly'; c.innerHTML = ICON.coin; c.style.left = (sx - 11) + 'px'; c.style.top = (sy - 11) + 'px';
+      document.body.appendChild(c);
+      const jx = (Math.random() - .5) * 60;
+      c.animate([{ transform: 'translate(0,0) scale(.6)', opacity: 0 },
+        { transform: `translate(${jx}px,-42px) scale(1)`, opacity: 1, offset: .3 },
+        { transform: `translate(${dx}px,${dy}px) scale(.55)`, opacity: .95 }],
+        { duration: 650 + i * 60, delay: i * 70, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' }).onfinish = () => c.remove();
+    }
+    box.animate([{ boxShadow: '0 0 0 rgba(245,196,81,0)' }, { boxShadow: '0 0 16px rgba(245,196,81,.85)', offset: .5 }, { boxShadow: '0 0 0 rgba(245,196,81,0)' }], { duration: 700, delay: 500 });
+  }
+  /* تُستدعى فقط بعد نجاح حفظ التسجيل */
+  function coinChange(delta, prayer, status) {
+    const from = S.coins; S.coins = from + delta;
+    if (delta > 0) {
+      flyCoins(prayer, status, delta); tweenCoins(from, S.coins, reduced() ? 0 : 450);
+      SND.play('coin'); toast(`أحسنت! أضيفت ${coinWord(delta)} إلى رصيدك`);
+    } else { tweenCoins(from, S.coins, 0); toast('تم الحفظ ✓'); }
+    setTimeout(paintLevel, delta > 0 && !reduced() ? 1100 : 0);
+    const l0 = levelIdx(from), l1 = levelIdx(S.coins);
+    if (l1 > l0) {
+      const seen = seenLevel();
+      if (seen == null || l1 > seen) {
+        setSeen(l1);
+        setTimeout(() => { levelUpModal(l1); SND.play('day'); }, reduced() ? 400 : 1500);
+      }
+    }
+  }
+
+
+  /* ---------- المستويات (تُحسب من رصيد الجواهر المشتق، بلا أي حقل مخزّن) ---------- */
+  const LEVELS = [
+    { min: 0, name: 'الخطوة الأولى', msg: 'بداية مباركة، واصل المحافظة على الجماعة' },
+    { min: 100, name: 'المواظب', msg: 'ما شاء الله، صرت مواظبًا على الجماعة. ثبّتك الله' },
+    { min: 300, name: 'المحافظ', msg: 'بارك الله فيك، محافظتك على الجماعة ثمرة صبرك' },
+    { min: 700, name: 'السبّاق', msg: 'سبقت إلى الخير، زادك الله حرصًا وتوفيقًا' },
+    { min: 1500, name: 'عمود المسجد', msg: 'بلغت أعلى المستويات. جعلها الله في ميزان حسناتك' }
+  ];
+  const LV_COL = [['#B87333', '#F0B27A'], ['#9AA7B8', '#F2F5FA'], ['#E0A526', '#FFE19A'], ['#2A9A63', '#9FE8C1'], ['#2E6FD8', '#B5D3FF']];
+  const levelIdx = c => { let k = 0; LEVELS.forEach((L, i) => { if (c >= L.min) k = i; }); return k; };
+  let gradN = 0;
+  function badge(i, size) {
+    const id = 'lg' + (++gradN), c = LV_COL[i];
+    const stars = Array.from({ length: i + 1 }, (_, k) => `<circle cx="${32 + (k - i / 2) * 7}" cy="46" r="2" fill="url(#${id})"/>`).join('');
+    return `<svg class="tg-badge" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="شارة المستوى ${i + 1}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></linearGradient></defs>
+      <path d="M32 3l23 8v18c0 15-10 26-23 32C19 55 9 44 9 29V11z" fill="url(#${id})" stroke="#101B2D" stroke-opacity=".5" stroke-width="2"/>
+      <path d="M32 9l17 6v14c0 11-7.5 19.5-17 24.5C22.5 48.5 15 40 15 29V15z" fill="#101B2D" fill-opacity=".82"/>
+      <g fill="none" stroke="url(#${id})" stroke-width="2" stroke-linejoin="round"><rect x="23" y="17" width="18" height="18"/><rect x="23" y="17" width="18" height="18" transform="rotate(45 32 26)"/></g>
+      <text x="32" y="31" text-anchor="middle" font-size="15" font-weight="800" fill="url(#${id})" font-family="Tajawal,system-ui,sans-serif">${i + 1}</text>${stars}</svg>`;
+  }
+  /* شريط تقدم: يتحرك من آخر قيمة عُرضت إلى القيمة الجديدة */
+  function bar(pct, key, cls) {
+    const P = S.tgPct = S.tgPct || {}, from = P[key] == null ? 0 : P[key]; P[key] = pct;
+    return `<div class="tg-bar ${cls || ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%;--from:${from}%"></i></div>`;
+  }
+  const daysWord = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يومًا`;
+  function levelCardInner() {
+    const c = S.coins, i = c == null ? 0 : levelIdx(c), L = LEVELS[i], nx = LEVELS[i + 1];
+    let pct = 0, rest;
+    if (c == null) rest = 'جارٍ تحميل الرصيد…';
+    else if (nx) { pct = Math.round((c - L.min) * 100 / (nx.min - L.min)); rest = `باقٍ ${fmtCoins(nx.min - c)} جوهرة للوصول إلى «${nx.name}»`; }
+    else { pct = 100; rest = 'بلغت أعلى مستوى، بارك الله فيك'; }
+    return `${badge(i, 78)}<div class="lv-b"><span class="lv-n">المستوى ${i + 1} من ${LEVELS.length}</span><h2>${L.name}</h2>
+      <div class="lv-c">${ICON.coin}<b>${fmtCoins(c)}</b> جوهرة</div>${bar(pct, 'lvl')}<p class="note small">${rest}</p></div>`;
+  }
+  function paintLevel() { const e = $('#lvlCard'); if (e) e.innerHTML = levelCardInner(); }
+  const streakNow = () => streakTo(dayLevel(myLogOf(S.day)) >= 1 ? S.day : U.addDays(S.day, -1));
+
+  function todayTg() {
+    const day = S.day, log = myLogOf(day);
+    const done = PRAYERS.filter(p => log[p.id]).length, pts = dayPts(log), mx = dayMax(log), pct = Math.min(100, Math.round(pts * 100 / mx));
+    const wd = U.fmt(day, { weekday: 'long' }), greg = U.fmt(day, { day: 'numeric', month: 'long', year: 'numeric' });
+    const endTxt = `12:${U.pad(C.dayEndsAtMinutes)} بعد منتصف الليل`;
+    const cards = PRAYERS.map(p => {
+      const cur = log[p.id];
+      return `<section class="pcard">
+        <header><h3>${p.name}</h3>${chipHtml(log, p.id)}</header>
+        <div class="opts">${Object.entries(STATUS).map(([k, s]) => `
+          <button class="opt ${s.cls}${optOn(log, p.id, k) ? ' on' : ''}${k === 'wait' && cur === 'imam' ? ' halo' : ''}" data-act="set" data-p="${p.id}" data-s="${k}" aria-pressed="${optOn(log, p.id, k)}">
+            <span class="oi">${ICON[s.icon]}</span>${s.label}<span class="opn" aria-hidden="true">+${optPts(k)}</span></button>`).join('')}</div>${hintHtml(log, p.id)}
+      </section>`;
+    }).join('');
+    const st = streakNow();
+    const hint = st === 0 ? 'أتمّ الصلوات الثلاث مع الجماعة لتبدأ سلسلتك' : dayLevel(log) >= 1 ? 'اليوم محسوب في سلسلتك' : 'أتمّ يومك لتزيد السلسلة';
+    const next = nextAchHtml();
+    return `<div class="wrap page tg-home">
+      <section class="tg-card tg-lvl" id="lvlCard" aria-label="مستواك">${levelCardInner()}</section>
+      <section class="tg-card tg-day" aria-label="إنجاز اليوم">
+        <div class="row"><div><h2>${wd}</h2><p class="note">${greg} · ${U.hijri(day)}</p></div>
+          <div class="tg-big"><b>${pts}</b><span>من ${mx} نقطة</span></div></div>
+        ${bar(pct, 'day', 'gr')}
+        <p class="note small">سجّلت ${done} من 3 · إنجاز اليوم ${pct}% · يُقفل تسجيل اليوم عند ${endTxt}</p>
+      </section>
+      ${cards}
+      <div class="tg-two">
+        <section class="tg-card tg-mini" aria-label="السلسلة"><span class="tg-ic fl">${ICON.flame}</span><h3>السلسلة</h3><b class="tg-n">${st}</b><p class="note small">${st === 1 ? 'يوم كامل متتالٍ' : 'أيام كاملة متتالية'}</p><p class="note small">${hint}</p></section>
+        <section class="tg-card tg-mini" aria-label="الإنجاز القادم"><span class="tg-ic">${ICON.trophy}</span><h3>الإنجاز القادم</h3>${next}</section>
+      </div></div>`;
+  }
+
+  /* آخر مستوى هُنّئ به الأستاذ على هذا الجهاز، فلا تتكرر التهنئة */
+  const lvlKey = () => 'tg_lvl_' + (S.user && S.user.uid);
+  function seenLevel() { try { const v = localStorage.getItem(lvlKey()); return v == null ? null : Number(v); } catch (_) { return null; } }
+  function setSeen(i) { try { localStorage.setItem(lvlKey(), String(i)); } catch (_) {} }
+  function levelUpModal(i) {
+    const L = LEVELS[i], el = document.createElement('div');
+    el.className = 'tg-modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'ترقية المستوى');
+    el.innerHTML = `<div class="tg-mbox">${badge(i, 110)}<h2>مبارك! ارتقيت إلى المستوى ${i + 1}</h2><div class="lvn">${L.name}</div><p>${L.msg}</p><button class="btn primary">متابعة</button></div>`;
+    document.body.appendChild(el);
+    const close = () => { el.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = ev => { if (ev.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    el.querySelector('button').onclick = close;
+    el.addEventListener('click', ev => { if (ev.target === el) close(); });
+    el.querySelector('button').focus();
+  }
+
+
+  /* ---------- الإنجازات: كلها محسوبة من سجلات الصلوات المحفوظة، لا شيء مخزّن ---------- */
+  const STREAKS = [3, 7, 15, 30];
+  const JN = [3, 7, 15, 30, 60, 100];
+  const NAMES = { 3: 'ثلاثة أيام متتالية', 7: 'سبعة أيام متتالية', 15: 'خمسة عشر يومًا متتاليًا', 30: 'ثلاثون يومًا متتاليًا' };
+  function computeAch() {
+    const logs = Object.values(S.myLogs).flat().sort((a, b) => a.day < b.day ? -1 : 1);
+    let firstRec = null, firstJ = null, firstT = null, run = 0, prev = null, best = 0, pr = 0, hundred = null;
+    const reach = {}; let fullN = 0, tkN = 0; const boxD = {};
+    logs.forEach(l => {
+      const n = PRAYERS.filter(p => l[p.id]).length; if (!n) return;
+      if (!firstRec) firstRec = l.day;
+      pr += n; if (hundred == null && pr >= 100) hundred = l.day;
+      const lv = dayLevel(l);
+      if (lv >= 1) {
+        if (!firstJ) firstJ = l.day;
+        if (lv === 2 && !firstT) firstT = l.day;
+        fullN++; if (!boxD.b && fullN >= BOXES[0].need) boxD.b = l.day; if (!boxD.s && fullN >= BOXES[1].need) boxD.s = l.day;
+        if (lv === 2) { tkN++; if (!boxD.g && tkN >= BOXES[2].need) boxD.g = l.day; }
+        run = (prev && U.addDays(prev, 1) === l.day) ? run + 1 : 1; prev = l.day; best = Math.max(best, run);
+        JN.forEach(t => { if (run >= t && !reach[t]) reach[t] = l.day; });
+      } else { run = 0; prev = null; }
+    });
+    const cur = streakNow();
+    const list = [
+      { id: 'first', icon: 'check', name: 'أول تسجيل', desc: 'سجّلت أول صلاة في التطبيق', cond: 'سجّل أي صلاة', date: firstRec, cur: 0, max: 0 },
+      { id: 'jama1', icon: 'star', name: 'أول يوم مع الجماعة', desc: 'أتممت يومًا كاملًا مع الجماعة', cond: 'سجّل الصلوات الثلاث في يوم واحد دون «لم أصل مع الجماعة»', date: firstJ, cur: 0, max: 0 },
+      { id: 'takbeer1', icon: 'clock', name: 'أول يوم بتكبيرة الإحرام', desc: 'أدركت التكبيرة في صلوات يوم كامل', cond: 'الصلوات الثلاث في يوم واحد كلها «لحقت التكبيرة» أو «انتظرت الإقامة» أو «صليتُ إمامًا»', date: firstT, cur: 0, max: 0 }
+    ].concat(STREAKS.map(t => ({ id: 's' + t, num: t, icon: 'flame', name: NAMES[t], desc: `حافظت على الجماعة ${daysWord(t)} ${t <= 10 ? 'متتالية' : 'متتاليًا'}`, cond: `${daysWord(t)} ${t <= 10 ? 'كاملة متتالية' : 'كاملًا متتاليًا'} مع الجماعة`, date: reach[t] || null, cur: Math.min(cur, t), max: t })))
+      .concat([{ id: 'p100', icon: 'trophy', name: 'مئة صلاة مسجلة', desc: 'سجّلت مئة صلاة في رحلتك', cond: 'سجّل 100 صلاة', date: hundred, cur: Math.min(pr, 100), max: 100 }]);
+    return { list, best, pr, cur, reach, fullN, tkN, boxD };
+  }
+  const achSeenKey = () => 'tg_ach_' + (S.user && S.user.uid);
+  function achSeen() { try { return JSON.parse(localStorage.getItem(achSeenKey()) || 'null'); } catch (_) { return null; } }
+  function achStore(ids) { try { localStorage.setItem(achSeenKey(), JSON.stringify(ids)); } catch (_) {} }
+  const unlockedIds = () => computeAch().list.filter(a => a.date).map(a => a.id);
+  /* تثبيت المفتوح حاليًا دون احتفال (عند الدخول) */
+  function achSilentSync() { const old = achSeen() || []; achStore([...new Set(old.concat(unlockedIds()))]); }
+  /* بعد نجاح حفظ تسجيل: احتفال لطيف بما فُتح حديثًا فقط */
+  function checkNewAch() {
+    const old = achSeen() || [], A = computeAch(), fresh = A.list.filter(a => a.date && !old.includes(a.id));
+    if (!fresh.length) return;
+    achStore([...new Set(old.concat(fresh.map(a => a.id)))]);
+    let tries = 0;
+    (function wait() {
+      if ((document.querySelector('.tg-modal') || document.querySelector('.celebrate')) && tries++ < 20) return setTimeout(wait, 700);
+      achModal(fresh);
+    })();
+  }
+  function achModal(list) {
+    const el = document.createElement('div');
+    el.className = 'tg-modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'شارة جديدة');
+    el.innerHTML = `<div class="tg-mbox"><div class="tg-ic" style="width:64px;height:64px">${ICON.star}</div><h2>${list.length > 1 ? 'فتحت شارات جديدة' : 'فتحت شارة جديدة'}</h2>
+      <div class="ach-list">${list.map(a => `<div><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></div>`).join('')}</div><button class="btn primary">رائع</button></div>`;
+    document.body.appendChild(el);
+    const close = () => { el.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = ev => { if (ev.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    el.querySelector('button').onclick = close;
+    el.addEventListener('click', ev => { if (ev.target === el) close(); });
+    el.querySelector('button').focus();
+    SND.play('coin');
+  }
+  function nextAchHtml() {
+    const A = computeAch().list.filter(a => !a.date);
+    if (!A.length) return '<p class="note small">فتحت كل الإنجازات الحالية، ما شاء الله</p>';
+    const nx = A.map(a => ({ a, r: a.max ? Math.min(a.cur / a.max, .999) : 0 })).sort((x, y) => y.r - x.r)[0].a;
+    return `<p class="note small"><b>${esc(nx.name)}</b></p>` + (nx.max
+      ? `${bar(Math.round(nx.cur * 100 / nx.max), 'next')}<p class="note small">${nx.cur} من ${nx.max}</p>`
+      : `<p class="note small">${esc(nx.cond)}</p>`);
+  }
+  function achGlyph(a) { return a.num ? `<div><b>${a.num}</b><em>يوم</em></div>` : ICON[a.icon]; }
+  function calHtml(mon) {
+    if (!S.myLogs[mon]) return '<p class="note">جارٍ التحميل…</p>';
+    const n = U.daysInMonth(mon), [y, m] = mon.split('-').map(Number), off = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 1) % 7;
+    let h = ['سبت', 'أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'].map(x => `<div class="ch">${x}</div>`).join('') + '<div></div>'.repeat(off);
+    for (let d = 1; d <= n; d++) {
+      const day = `${mon}-${U.pad(d)}`, l = myLogOf(day), lv = dayLevel(l), rec = PRAYERS.some(p => l[p.id]);
+      const cls = day > S.day ? 'fut' : lv === 2 ? 'c2' : lv === 1 ? 'c1' : rec ? 'part' : 'none';
+      const mark = { c2: '★', c1: '✓', part: '–' }[cls] || '';
+      const lab = { fut: 'لم يأتِ بعد', c2: 'يوم كامل بتكبيرة الإحرام', c1: 'يوم كامل مع الجماعة', part: 'يوم غير مكتمل', none: 'لا تسجيل' }[cls];
+      h += `<div class="cd ${cls}${day === S.day ? ' today' : ''}" role="img" aria-label="${d}: ${lab}">${d}${mark ? `<small>${mark}</small>` : ''}</div>`;
+    }
+    return `<div class="cal">${h}</div>`;
+  }
+
+  /* ---------- صناديق المكافآت: ألقاب وأدعية فقط، بلا جواهر ولا أثر على الرصيد ----------
+     الاستحقاق مشتق من السجلات. المكافأة ثابتة لكل صندوق (لا عشوائية فلا استغلال).
+     "فُتح" علامة محلية على الجهاز فقط. */
+  const BOXES = [
+    { id: 'b', tier: 0, name: 'الصندوق البرونزي', need: 10, kind: 'full', cond: '10 أيام كاملة مع الجماعة', title: 'حافظ الجماعة', dua: 'اللهم ثبّتنا على صلاة الجماعة وبارك لنا فيها' },
+    { id: 's', tier: 1, name: 'الصندوق الفضي', need: 30, kind: 'full', cond: '30 يومًا كاملًا مع الجماعة', title: 'رفيق الصف الأول', dua: 'اللهم اجعلنا من المحافظين على الصلاة وأعنّا على ذكرك وشكرك وحسن عبادتك' },
+    { id: 'g', tier: 2, name: 'الصندوق الذهبي', need: 20, kind: 'takbeer', cond: '20 يومًا كاملًا بتكبيرة الإحرام', title: 'من أهل التكبيرة الأولى', dua: 'اللهم تقبّل منا واجعل خير أعمالنا خواتيمها' }
+  ];
+  const BX_COL = [['#B87333', '#F0B27A'], ['#9AA7B8', '#F2F5FA'], ['#E0A526', '#FFE19A']];
+  function chestSvg(tier, open) {
+    const id = 'bx' + (++gradN), c = BX_COL[tier];
+    return `<svg class="chest" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></linearGradient></defs>
+      <rect x="8" y="30" width="48" height="26" rx="4" fill="url(#${id})" stroke="#101B2D" stroke-opacity=".5" stroke-width="2"/>
+      <rect x="8" y="38" width="48" height="4" fill="#101B2D" fill-opacity=".35"/>
+      <path class="lid" d="M8 30V24a4 4 0 014-4h40a4 4 0 014 4v6z" fill="url(#${id})" stroke="#101B2D" stroke-opacity=".5" stroke-width="2"${open ? '' : ''}/>
+      <rect x="28" y="33" width="8" height="10" rx="2" fill="#101B2D" fill-opacity=".75"/><circle cx="32" cy="38" r="1.6" fill="url(#${id})"/></svg>`;
+  }
+  const boxKey = () => 'tg_box_' + (S.user && S.user.uid);
+  function boxOpened() { try { return JSON.parse(localStorage.getItem(boxKey()) || '[]'); } catch (_) { return []; } }
+  function boxMark(id) { try { localStorage.setItem(boxKey(), JSON.stringify([...new Set(boxOpened().concat(id))])); } catch (_) {} }
+  const boxCount = (A, b) => b.kind === 'full' ? A.fullN : A.tkN;
+  function boxesHtml(A) {
+    const opened = boxOpened();
+    return BOXES.map(b => {
+      const n = boxCount(A, b), earned = A.boxD[b.id], isOpen = earned && opened.includes(b.id);
+      const cls = isOpen ? 'open' : earned ? 'ready' : 'lock';
+      const body = isOpen
+        ? `<span class="ttl">${esc(b.title)}</span><p>${esc(b.dua)}</p><small class="note small">استحققته في ${U.fmt(earned, { day: 'numeric', month: 'long', year: 'numeric' })}</small>`
+        : earned
+          ? `<p>استحققت هذا الصندوق، وفيه لقب ودعاء.</p><button class="btn primary small" data-act="box" data-box="${b.id}">افتح الصندوق</button>`
+          : `<p>الشرط: ${esc(b.cond)}</p><div class="ach-p"><i style="width:${Math.round(Math.min(n, b.need) * 100 / b.need)}%"></i></div><small class="note small">${Math.min(n, b.need)} من ${b.need}</small>`;
+      return `<article class="bx ${cls}">${chestSvg(b.tier)}<div class="bb"><h3>${b.name}</h3>${body}</div></article>`;
+    }).join('');
+  }
+  function openBox(id) {
+    const b = BOXES.find(x => x.id === id), A = computeAch();
+    if (!b || !A.boxD[id]) return;
+    boxMark(id);
+    const el = document.createElement('div');
+    el.className = 'tg-modal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'فتح صندوق');
+    el.innerHTML = `<div class="tg-mbox">${chestSvg(b.tier, true)}<h2>فتحت ${b.name}</h2><div class="ttl">لقب: ${esc(b.title)}</div><p>${esc(b.dua)}</p><p class="sm">مكافأة تجميلية فقط، ولا تغيّر رصيد جواهرك.</p><button class="btn primary">جزاك الله خيرًا</button></div>`;
+    document.body.appendChild(el);
+    const close = () => { el.remove(); document.removeEventListener('keydown', onKey); render(); };
+    const onKey = ev => { if (ev.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    el.querySelector('button').onclick = close;
+    el.addEventListener('click', ev => { if (ev.target === el) close(); });
+    el.querySelector('button').focus();
+    SND.play('day');
+  }
+  /* تنبيه هادئ عند جاهزية صندوق جديد (بعد نجاح الحفظ فقط) */
+  const boxReadyKey = () => 'tg_boxr_' + (S.user && S.user.uid);
+  function boxReadyIds() { const A = computeAch(); return BOXES.filter(b => A.boxD[b.id]).map(b => b.id); }
+  function boxSilentSync() { try { localStorage.setItem(boxReadyKey(), JSON.stringify(boxReadyIds())); } catch (_) {} }
+  function checkNewBox() {
+    let seen = []; try { seen = JSON.parse(localStorage.getItem(boxReadyKey()) || '[]'); } catch (_) {}
+    const now = boxReadyIds(), fresh = now.filter(i => !seen.includes(i));
+    if (!fresh.length) return;
+    try { localStorage.setItem(boxReadyKey(), JSON.stringify(now)); } catch (_) {}
+    setTimeout(() => toast('صندوق مكافآت جديد جاهز في «إنجازاتي»'), 2600);
+  }
+
+  function achTab() {
+    const mon = S.achMonth || S.day.slice(0, 7), cur = S.day.slice(0, 7);
+    const A = computeAch(), got = A.list.filter(a => a.date).length;
+    const hint = A.cur === 0 ? (A.best > 0 ? 'ابدأ سلسلة جديدة اليوم، وأطول سلسلة لك محفوظة' : 'أتمّ الصلوات الثلاث مع الجماعة لتبدأ سلسلتك') : dayLevel(myLogOf(S.day)) >= 1 ? 'اليوم محسوب في سلسلتك' : 'أتمّ يومك لتزيد السلسلة';
+    const cards = A.list.map(a => {
+      const on = !!a.date;
+      return `<article class="ach ${on ? 'on' : 'off'}"><div class="ach-ic">${on ? achGlyph(a) : ICON.lock}</div><h3>${esc(a.name)}</h3><p>${esc(a.desc)}</p>${on
+        ? `<span class="ach-d">فُتحت في ${U.fmt(a.date, { day: 'numeric', month: 'long', year: 'numeric' })}</span>`
+        : `<span class="ach-c">الشرط: ${esc(a.cond)}</span>${a.max ? `<div class="ach-p"><i style="width:${Math.round(a.cur * 100 / a.max)}%"></i></div><small>${a.cur} من ${a.max}</small>` : ''}`}</article>`;
+    }).join('');
+    return `<div class="wrap page tg-home">
+      <div class="dayhead"><h2>إنجازاتي</h2><p>فتحت ${got} من ${A.list.length} شارات</p></div>
+      <section class="tg-card" style="display:flex;flex-direction:column;gap:12px" aria-label="السلسلة">
+        <div class="stk"><div><span class="tg-ic fl">${ICON.flame}</span><b class="tg-n">${A.cur}</b><span>السلسلة الحالية</span></div><div><span class="tg-ic">${ICON.trophy}</span><b class="tg-n">${A.best}</b><span>أطول سلسلة</span></div></div>
+        <p class="note small" style="margin:0;text-align:center">${hint}</p>
+        ${monthNav(mon, 'ach', mon >= cur)}
+        ${calHtml(mon)}
+        <div class="cal-l"><span><i class="c2"></i>كامل بالتكبيرة ★</span><span><i class="c1"></i>كامل مع الجماعة ✓</span><span><i class="part"></i>غير مكتمل –</span><span><i class="none"></i>لا تسجيل</span></div>
+      </section>
+      <div class="ach-grid">${cards}</div>
+      <div class="dayhead"><h2 style="font-size:22px">صناديق المكافآت</h2><p class="sub" style="margin:2px 0 0;font-size:14px">ألقاب وأدعية تجميلية، لا جواهر فيها</p></div>
+      <div class="bx-grid">${boxesHtml(A)}</div></div>`;
+  }
+  async function changeAch(n) {
+    const base = S.achMonth || S.day.slice(0, 7), next = U.monthShift(base, n);
+    if (next > S.day.slice(0, 7)) return;
+    S.achMonth = next; render();
+    guarded(async () => { await loadMine(next); render(); });
+  }
+
+
+  /* ---------- رحلتي: محطات السلسلة (صفحة تحفيزية، لا تغيّر التسجيل) ---------- */
+  const JOURNEY = [
+    { n: 3, t: 'بداية الطريق', d: 'ثلاثة أيام كاملة متتالية. أول الغيث قطرة، فواصل.' },
+    { n: 7, t: 'أسبوع الثبات', d: 'أسبوع كامل مع الجماعة. ثبّتك الله على الخير.' },
+    { n: 15, t: 'نصف شهر', d: 'خمسة عشر يومًا متتالية، وقد بدأت المحافظة تصير عادة.' },
+    { n: 30, t: 'شهر من المحافظة', d: 'شهر كامل مع الجماعة. ما شاء الله، هذا ثبات يُحمد.' },
+    { n: 60, t: 'شهران من الثبات', d: 'ستون يومًا متتالية، صارت الجماعة جزءًا من يومك.' },
+    { n: 100, t: 'مئة يوم', d: 'مئة يوم كاملة متتالية. بلغت قمة الرحلة، جزاك الله خيرًا.' }
+  ];
+  function journeyTab() {
+    const A = computeAch(), idx = JOURNEY.findIndex(j => !A.reach[j.n]), done = idx === -1 ? JOURNEY.length : idx;
+    const rows = JOURNEY.map((j, i) => {
+      const date = A.reach[j.n], isCur = i === idx, cls = date ? 'done' : isCur ? 'cur' : '';
+      const body = date
+        ? `<span class="jd">${ICON.check.replace('<svg', '<svg width="14" height="14" style="vertical-align:-2px"')} تمّت في ${U.fmt(date, { day: 'numeric', month: 'long', year: 'numeric' })}</span>`
+        : isCur
+          ? `${bar(Math.round(Math.min(A.cur, j.n) * 100 / j.n), 'j' + j.n)}<small>سلسلتك الحالية ${A.cur} من ${j.n}</small>`
+          : `<small>${ICON.lock.replace('<svg', '<svg width="13" height="13" style="vertical-align:-2px"')} الشرط: ${daysWord(j.n)} ${j.n <= 10 ? 'كاملة متتالية' : 'كاملًا متتاليًا'} مع الجماعة</small>`;
+      return `<div class="js ${cls}"><div class="jn" aria-hidden="true">${j.n}</div>
+        <article class="jc"><h3>${j.t}</h3><p>${j.d}</p>${body}</article></div>`;
+    }).join('');
+    return `<div class="wrap page tg-home">
+      <div class="dayhead"><h2>رحلتي</h2><p>${done === JOURNEY.length ? 'أتممت كل محطات الرحلة، ما شاء الله' : `بلغت ${done} من ${JOURNEY.length} محطات`}</p></div>
+      <section class="tg-card"><div class="stk"><div><span class="tg-ic fl">${ICON.flame}</span><b class="tg-n">${A.cur}</b><span>السلسلة الحالية</span></div><div><span class="tg-ic">${ICON.trophy}</span><b class="tg-n">${A.best}</b><span>أطول سلسلة</span></div></div></section>
+      <div class="jr">${rows}</div>
+      <p class="note small">المحطات تُحسب من سجلاتك المحفوظة، وما بلغته منها يبقى لك.</p></div>`;
+  }
+
+  /* ---------- إحصائياتي: ملخص الشهر (يُضاف فوق المخطط الأصلي دون تغييره) ---------- */
+  function mineExtraTg(mon, logs) {
+    const n = U.daysInMonth(mon);
+    let full = 0, tk = 0, run = 0, best = 0;
+    for (let d = 1; d <= n; d++) {
+      const day = `${mon}-${U.pad(d)}`; if (day > S.day) break;
+      const lv = dayLevel(logs.find(x => x.day === day));
+      if (lv >= 1) { full++; if (lv === 2) tk++; run++; best = Math.max(best, run); } else run = 0;
+    }
+    const coins = logs.reduce((a, l) => a + dayPts(l), 0);
+    return `<section class="tg-card" style="display:flex;flex-direction:column;gap:10px" aria-label="ملخص الشهر"><h3>ملخص الشهر</h3>
+      <div class="mx"><div><b>${ICON.coin}${fmtCoins(coins)}</b><span>الجواهر المكتسبة</span></div><div><b>${full}</b><span>أيام كاملة مع الجماعة</span></div>
+      <div><b>${tk}</b><span>أيام كاملة بالتكبيرة</span></div><div><b>${best}</b><span>أطول تتابع في الشهر</span></div></div>
+      <p class="note small" style="margin:0">كل نقطة تساوي جوهرة، والمخطط أدناه بالنقاط الأصلية.</p></section>`;
+  }
+
+  /* تسلسل التسجيلات واحدًا بعد آخر حتى لا تتداخل التسويات عند الضغط السريع */
+  let setChain = Promise.resolve();
+  function setStatus(prayer, status) { setChain = setChain.then(() => doSetStatus(prayer, status)).catch(() => {}); return setChain; }
+
+  async function doSetStatus(prayer, status) {
+    if (S.coinsReady) await S.coinsReady;
+    const day = S.day, month = day.slice(0, 7), fk = prayer + '_imam';
+    const logs = await loadMine(month);
+    await loadMine(U.monthShift(month, -1));
+    let rec = logs.find(l => l.day === day);
+    const prev = rec ? rec[prayer] : undefined, prevI = !!(rec && rec[fk]);
+    /* قواعد «صليتُ إمامًا»: لا تجتمع إلا مع «انتظرت»، وأي حالة أخرى تلغيها */
+    let next = status, nextI = false;
+    if (status === 'imam') {
+      if (prev === 'imam') return;
+      if (prev === 'wait') { next = 'wait'; nextI = !prevI; }
+    } else if (status === 'wait') {
+      if (prev === 'wait') return;
+      if (prev === 'imam') nextI = true;
+    } else if (prev === status) return;
+    if (!rec) { rec = { uid: S.user.uid, day, month }; logs.push(rec); }
+    const lvl0 = dayLevel(rec), pts0 = prayerPts(rec, prayer);
+    rec[prayer] = next; if (nextI) rec[fk] = true; else delete rec[fk];
+    render();
+    try {
+      await B.saveLog(day, prayer, next, nextI);
+      const delta = prayerPts(rec, prayer) - pts0;
+      if (isTg() && S.coins != null && delta !== 0) coinChange(delta, prayer, status); else toast('تم الحفظ ✓');
+      if (next === 'imam') toast('سُجّلت إمامًا. اضغط «انتظرت إقامة الصلاة» أيضًا لتُحتسب النقاط');
+      if (prayer === 'fajr' && next !== 'alone' && (prev === undefined || prev === 'alone') && S.fajrThanked !== S.user.uid + day) {
+        const f = fajrCfg();
+        if (f.on) { S.fajrThanked = S.user.uid + day; celebrate([{ text: f.text, days: 1 }]); }
+      }
+      const lvl1 = dayLevel(rec);
+      if (lvl1 > lvl0 && isTg()) setTimeout(() => SND.play('day'), 450);
+      if (isTg()) { checkNewAch(); checkNewBox(); }
+      if (lvl1 > lvl0) {
+        const pick = (type, n) => (S.celeb || []).filter(c => c.type === type && Number(c.days) === n);
+        if (!(lvl1 === 2 && celebrate(pick('takbeer', streakTo(day, 2)))) && lvl0 === 0) celebrate(pick('jama', streakTo(day, 1)));
+      }
+    }
+    catch (e) {
+      if (prev === undefined) delete rec[prayer]; else rec[prayer] = prev;
+      if (prevI) rec[fk] = true; else delete rec[fk];
+      render(); toast(errText(e), true);
+    }
+  }
+
+  async function onUserChange(user) {
+    S.user = user;
+    if (!user) { S.screen = 'auth'; S.admin.loaded = false; S.myLogs = {}; S.coins = null; S.coinsReady = null; render(); return; }
+    if (user.needsName) { S.screen = 'name'; render(); return; }
+    S.day = U.logicalDay(); S.myMonth = S.day.slice(0, 7); S.achMonth = null;
+    S.admin.period = S.myMonth;
+    S.screen = 'app'; S.tab = 'today'; S.admin.sub = 'teachers'; render();
+    guarded(async () => {
+      await loadMine(S.myMonth);
+      await loadMine(U.monthShift(S.myMonth, -1));
+      if (isTg() && B.getAllMyLogs) S.coinsReady = (async () => {
+        const uid = user.uid;
+        try {
+          const all = await B.getAllMyLogs(); S.coins = all.reduce((a, l) => a + dayPts(l), 0);
+          const byM = {}; all.forEach(l => { (byM[l.month] = byM[l.month] || []).push(l); });
+          Object.keys(byM).forEach(m => { if (!S.myLogs[m]) S.myLogs[m] = byM[m]; });
+          const li = levelIdx(S.coins), sv = seenLevel(); if (sv == null || sv < li) setSeen(li);
+          achSilentSync(); boxSilentSync();
+        } catch (_) { S.coins = null; }
+        paintCoins(S.coins);
+        if (S.user && S.user.uid === uid && S.screen === 'app') render();
+      })();
+      if (B.getCelebrations) S.celeb = await B.getCelebrations();
+      if (user.role === 'admin') await loadAdmin();
+      render();
+    });
+  }
+
+  document.addEventListener('click', e => {
+    SND.unlock();
+    const t = e.target.closest('[data-act]'); if (!t) return;
+    const a = t.dataset.act;
+    const act = {
+      mode: () => { S.authMode = t.dataset.mode; render(); },
+      demo: () => B.signInDemo(t.dataset.role),
+      google: () => guarded(() => B.signInGoogle(), '#authErr'),
+      reset: async () => {
+        const email = ($('#fEmail') || {}).value;
+        if (!email) return toast('اكتب بريدك أولًا ثم اضغط «نسيت كلمة المرور».', true);
+        guarded(async () => { await B.resetPassword(email); toast('أُرسل رابط استعادة كلمة المرور إلى بريدك.'); });
+      },
+      logout: () => B.signOut(),
+      tab: () => { S.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
+      amet: () => { S.admin.metric = t.dataset.m; render(); },
+      cbar: () => { S.admin.cmpSel = S.admin.cmpSel === t.dataset.uid ? null : t.dataset.uid; repaintCmp(); document.querySelectorAll('.cc').forEach(b => { const on = b.dataset.uid === S.admin.cmpSel; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
+      asub: () => { S.admin.sub = t.dataset.sub; render(); window.scrollTo(0, 0); },
+      set: () => setStatus(t.dataset.p, t.dataset.s),
+      'mine-prev': () => changeMine(-1),
+      'mine-next': () => changeMine(1),
+      'ach-prev': () => changeAch(-1),
+      'ach-next': () => changeAch(1),
+      box: () => openBox(t.dataset.box),
+      toggle: () => { S.admin.open = S.admin.open === t.dataset.uid ? null : t.dataset.uid; $('#tlist').innerHTML = teacherList(); },
+      fjtest: () => celebrate([{ text: fajrCfg().text, days: 1 }]),
+      cdel: () => guarded(async () => { S.celeb = S.celeb.filter(c => c.id !== t.dataset.cid); await saveCelebs(); render(); toast('حُذفت الرسالة'); }),
+      cadd: () => guarded(async () => {
+        const text = ($('#cText').value || '').trim(); if (!text) return;
+        S.celeb.push({ id: 'c' + Date.now(), type: $('#cType').value, days: Math.max(1, Math.min(365, parseInt($('#cDays').value, 10) || 1)), text }); await saveCelebs(); render(); toast('أُضيفت الرسالة ✓');
+      })
+    }[a];
+    if (act) act();
+  });
+
+  async function changeMine(n) {
+    const next = U.monthShift(S.myMonth, n);
+    if (next > S.day.slice(0, 7)) return;
+    S.myMonth = next; render();
+    guarded(async () => { await loadMine(next); render(); });
+  }
+
+  document.addEventListener('input', e => {
+    if (e.target.id === 'q') { S.admin.q = e.target.value; $('#tlist').innerHTML = teacherList(); }
+  });
+  document.addEventListener('change', e => {
+    if (e.target.id === 'fxToggle') FX.set(e.target.checked);
+    if (e.target.id === 'sndToggle') { SND.set(e.target.checked); if (e.target.checked) { SND.unlock(); setTimeout(() => SND.play('coin'), 60); } }
+    if (e.target.dataset && e.target.dataset.fajr) {
+      const f = fajrItem(), el = e.target;
+      if (el.dataset.fajr === 'on') f.on = el.checked;
+      else {
+        const v = el.value.trim();
+        if (!v) { toast('اكتب نص الرسالة، أو عطّلها من الخيار أسفلها', true); el.value = f.text; return; }
+        f.text = v;
+      }
+      guarded(async () => { await saveCelebs(); toast('تم الحفظ ✓'); });
+    }
+    if (e.target.dataset && e.target.dataset.cid) {
+      const c = S.celeb.find(x => x.id === e.target.dataset.cid), v = e.target.value.trim();
+      if (c && v) { if (e.target.dataset.cf === 'days') c.days = Math.max(1, Math.min(365, parseInt(v, 10) || 1)); else c.text = v; guarded(async () => { await saveCelebs(); toast('تم الحفظ ✓'); if (e.target.dataset.cf === 'days') render(); }); }
+    }
+    if (e.target.id === 'cteacher') { S.admin.cuid = e.target.value; render(); }
+    if (e.target.id === 'cperiod') {
+      S.admin.period = e.target.value; S.admin.open = null; S.admin.loaded = false; render();
+      guarded(async () => { await loadAdmin(); render(); });
+    }
+    if (e.target.id === 'sort') { S.admin.sort = e.target.value; $('#tlist').innerHTML = teacherList(); }
+    if (e.target.id === 'period') {
+      S.admin.period = e.target.value; S.admin.open = null; S.admin.loaded = false; render();
+      guarded(async () => { await loadAdmin(); render(); });
+    }
+  });
+  document.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target.id;
+    const v = id => (($('#' + id) || {}).value || '').trim();
+    if (f === 'authForm') guarded(async () => {
+      if (S.authMode === 'signup') {
+        if (v('fName').length < 3) throw { code: 'x-name' };
+        await B.signUpEmail(v('fName'), v('fEmail'), $('#fPass').value);
+      } else await B.signInEmail(v('fEmail'), $('#fPass').value);
+    }, '#authErr');
+    if (f === 'nameForm') guarded(async () => {
+      if (v('fName').length < 3) throw { code: 'x-name' };
+      await onUserChange(await B.saveName(v('fName')));
+    }, '#authErr');
+  });
+
+  /* انتقال اليوم عند 12:30 ليلًا والعودة إلى التطبيق */
+  function tick() {
+    if (S.screen !== 'app') return;
+    const d = U.logicalDay();
+    if (d !== S.day) {
+      S.day = d; S.myMonth = d.slice(0, 7);
+      guarded(async () => { await loadMine(S.myMonth); render(); });
+    }
+  }
+  setInterval(tick, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+
+  /* ---------- البدء ---------- */
+  (async () => {
+    render();
+    try {
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+    } catch (_) {}
+    try { await B.init((u, err) => { onUserChange(u); if (err) toast('تعذّر تحميل الحساب. أعد المحاولة.', true); }); }
+    catch (e) { console.error(e); S.screen = 'auth'; render(); toast('تعذّر الاتصال بـ Firebase. تحقق من الإعداد والإنترنت.', true); }
+  })();
+
+  window.__app = { S, computeStats, adminRows, logicalDay: U.logicalDay };
+})();
+
+</script>
+
+</body></html>
