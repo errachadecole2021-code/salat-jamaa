@@ -1,4 +1,4 @@
-name: Build Android APK
+ name: Build Android APK
 
 on:
   workflow_dispatch:
@@ -30,11 +30,18 @@ jobs:
         run: npx cap add android
 
       - name: Generate app icons
-        continue-on-error: true
         run: |
-          mkdir -p assets
-          cp icon-1024.png assets/icon-only.png
-          npx @capacitor/assets generate --android --iconBackgroundColor '#14204A' --iconBackgroundColorDark '#14204A'
+          command -v convert >/dev/null || sudo apt-get install -y imagemagick
+          RES=android/app/src/main/res
+          for spec in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+            IFS=: read d s f <<< "$spec"
+            c=$((s/2))
+            convert icon-1024.png -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
+            convert -size ${s}x${s} xc:none -fill white -draw "circle $c,$c $c,0" /tmp/mask.png
+            convert icon-1024.png -resize ${s}x${s} /tmp/mask.png -compose DstIn -composite $RES/mipmap-$d/ic_launcher_round.png
+            convert icon-1024.png -resize ${f}x${f} $RES/mipmap-$d/ic_launcher_foreground.png
+          done
+          sed -i 's/#FFFFFF/#14204A/I' $RES/values/ic_launcher_background.xml
 
       - name: Sync
         run: npx cap sync android
