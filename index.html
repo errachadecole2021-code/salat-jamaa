@@ -1013,6 +1013,18 @@ window.FirebaseBackend = (() => {
     supported() { return !isNative() && !!(B.savePushToken && window.firebase && firebase.messaging && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window); },
     token() { try { return localStorage.getItem(this.key) || ''; } catch (_) { return ''; } },
     on() { return !!this.token() && window.Notification && Notification.permission === 'granted'; },
+    /* والصفحة مفتوحة يسلّم المتصفح الرسالة للصفحة، فنعرضها نحن كإشعار. */
+    listen() {
+      try {
+        if (this._l || !this.supported() || !this.on()) return;
+        this._l = true;
+        firebase.messaging().onMessage(p => {
+          const d = p.data || {};
+          navigator.serviceWorker.ready.then(r => r.showNotification(d.title || 'صلاة الجماعة', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar', data: { url: './' } }));
+          toast((d.title ? d.title + ': ' : '') + (d.body || ''));
+        });
+      } catch (_) {}
+    },
     async enable() {
       if (this.ios() && !this.standalone()) throw { code: 'ios-install' };
       const perm = await Notification.requestPermission();
@@ -1023,6 +1035,7 @@ window.FirebaseBackend = (() => {
       if (!token) throw { code: 'no-token' };
       await B.savePushToken(token);
       try { localStorage.setItem(this.key, token); } catch (_) {}
+      this.listen();
     },
     async disable() {
       const t = this.token();
@@ -1814,6 +1827,7 @@ window.FirebaseBackend = (() => {
     S.admin.period = S.myMonth;
     S.screen = 'app'; S.tab = 'today'; S.admin.sub = 'teachers'; render();
     NOTIF.sync(true);
+    WP.listen();
     guarded(async () => {
       await loadMine(S.myMonth);
       await loadMine(U.monthShift(S.myMonth, -1));
