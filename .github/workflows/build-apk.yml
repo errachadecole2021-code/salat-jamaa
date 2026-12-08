@@ -42,6 +42,8 @@ jobs:
             convert icon-1024.png -resize ${f}x${f} $RES/mipmap-$d/ic_launcher_foreground.png
           done
           sed -i 's/#FFFFFF/#14204A/I' $RES/values/ic_launcher_background.xml
+          convert -size 96x96 xc:none -fill white -draw "circle 44,48 44,14" \( -size 96x96 xc:none -fill white -draw "circle 58,42 58,16" \) -compose DstOut -composite $RES/drawable/ic_stat_prayer.png
+          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <application#' android/app/src/main/AndroidManifest.xml
 
       - name: Sync
         run: npx cap sync android
