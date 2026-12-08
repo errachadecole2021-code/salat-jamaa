@@ -1,0 +1,44 @@
+name: Send prayer reminders
+
+on:
+  schedule:
+    - cron: '0 6 * * *'    # 07:00 Lagos (UTC+1)
+    - cron: '30 19 * * *'  # 20:30 Lagos (UTC+1)
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'Which reminder to send now'
+        required: true
+        default: fajr
+        type: choice
+        options: [fajr, night]
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Decide kind
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "REMIND_KIND=${{ github.event.inputs.kind }}" >> "$GITHUB_ENV"
+          elif [ "${{ github.event.schedule }}" = "0 6 * * *" ]; then
+            echo "REMIND_KIND=fajr" >> "$GITHUB_ENV"
+          else
+            echo "REMIND_KIND=night" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install
+        working-directory: scripts
+        run: npm install --no-audit --no-fund
+
+      - name: Send
+        working-directory: scripts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node send-reminders.js
