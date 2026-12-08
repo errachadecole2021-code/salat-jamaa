@@ -425,7 +425,6 @@ html{direction:rtl}</style>
 <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-messaging-compat.js"></script>
 <script>/* إعدادات التطبيق. عدّل هنا فقط. */
 window.CONFIG = {
   appName: 'متابعة صلاة الجماعة',
@@ -462,9 +461,10 @@ window.CONFIG = {
     appId: '1:91647379554:web:cb137f50dbd5687548293b'
   },
 
-  /* بريد المدير (حساب جوجل المخصص للمدرسة). يدخل به المدير بزر «المتابعة بحساب جوجل» فقط.
+  /* بريد المدير. يصير مديرًا إذا كان بريده هنا وكان موثّقًا: إما بدخول جوجل (من المتصفح)،
+     أو بحساب بريد وكلمة مرور ثم الضغط على رابط التوثيق الذي يصله (يعمل داخل تطبيق الأندرويد).
      ضع البريد نفسه في ملف firestore.rules أيضًا (الدالة adminEmails). */
-  adminEmails: ['errachad.ecole2021@gmail.com']
+  adminEmails: ['arrachade.cheraga@gmail.com']
 };
 
 /* أدوات التاريخ. اليوم المنطقي ينتهي عند CONFIG.dayEndsAtMinutes بعد منتصف الليل. */
@@ -601,7 +601,7 @@ window.DemoBackend = (() => {
   async function refreshProfile() { return clone(current); }
 
   return { demo, init, signInDemo, signOut, signInGoogle: noReal, signInEmail: noReal, signUpEmail: noReal,
-    resetPassword: noReal, getMyLogs, getAllMyLogs, saveLog, getLogs, listUsers, saveName, refreshProfile,
+    resendVerification: noReal, resetPassword: noReal, getMyLogs, getAllMyLogs, saveLog, getLogs, listUsers, saveName, refreshProfile,
     getCelebrations: async () => clone(celebs || window.CONFIG.defaultCelebrations),
     saveCelebrations: async list => { celebs = clone(list); } };
 })();
@@ -619,10 +619,15 @@ window.FirebaseBackend = (() => {
   const admins = (C.adminEmails || []).map(e => String(e).trim().toLowerCase()).filter(Boolean);
   /* المدير: بريده في القائمة، والبريد موثّق (دخول جوجل). والقواعد تتحقق من الأمر نفسه في الخادم. */
   const isAdminUser = fu => !!fu && fu.emailVerified === true && admins.includes((fu.email || '').toLowerCase());
+  const isAdminEmail = fu => !!fu && admins.includes((fu.email || '').toLowerCase());
   const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'unavailable' }), ms))]);
   const needSdk = () => { if (!window.firebase || !firebase.auth || !firebase.firestore) throw { code: 'sdk' }; };
 
   async function loadProfile(fu) {
+    /* بريد مدير لم يُوثَّق بعد: لا ننشئ له ملفًا ولا نعطيه صلاحية. تظهر له شاشة التوثيق. */
+    if (isAdminEmail(fu) && fu.emailVerified !== true) {
+      return { uid: fu.uid, name: (fu.displayName || '').trim(), email: fu.email || '', role: 'teacher', approved: true, needsVerify: true };
+    }
     const ref = db.collection('users').doc(fu.uid);
     const snap = await ref.get();
     let d;
@@ -669,7 +674,12 @@ window.FirebaseBackend = (() => {
     try {
       const cred = await auth.createUserWithEmailAndPassword(email, pass);
       await cred.user.updateProfile({ displayName: pendingName });
+      if (isAdminEmail(cred.user)) { try { await cred.user.sendEmailVerification(); } catch (_) {} }
     } catch (e) { pendingName = null; throw e; }
+  }
+  async function resendVerification() {
+    const fu = auth.currentUser; if (!fu) throw { code: 'auth/user-not-found' };
+    await fu.sendEmailVerification();
   }
   async function resetPassword(email) { await auth.sendPasswordResetEmail(email); }
   async function signOut() { await auth.signOut(); }
@@ -681,7 +691,12 @@ window.FirebaseBackend = (() => {
     await db.collection('users').doc(fu.uid).update({ name });
     return loadProfile(fu);
   }
-  async function refreshProfile() { return loadProfile(auth.currentUser); }
+  /* بعد التوثيق نحدّث المستخدم والرمز (token) لأن قواعد الخادم تقرأ email_verified منه. */
+  async function refreshProfile() {
+    const fu = auth.currentUser; if (!fu) throw { code: 'auth/user-not-found' };
+    try { await fu.reload(); await fu.getIdToken(true); } catch (_) {}
+    return loadProfile(auth.currentUser);
+  }
 
   const mine = () => { const fu = auth.currentUser; if (!fu) throw { code: 'auth/user-not-found' }; return fu.uid; };
   async function getMyLogs(month) {
@@ -710,11 +725,6 @@ window.FirebaseBackend = (() => {
     return (await db.collection('users').get()).docs.map(d => ({ uid: d.id, ...d.data() }));
   }
 
-  async function savePushToken(token) {
-    await db.collection('pushTokens').doc(token).set({ uid: mine(), at: firebase.firestore.FieldValue.serverTimestamp(), ua: (navigator.userAgent || '').slice(0, 120) });
-  }
-  async function removePushToken(token) { await db.collection('pushTokens').doc(token).delete(); }
-
   async function getCelebrations() {
     const dflt = clone(C.defaultCelebrations);
     const snap = await db.collection('settings').doc('celebrations').get();
@@ -727,8 +737,8 @@ window.FirebaseBackend = (() => {
     await db.collection('settings').doc('celebrations').set({ list: clone(list), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
   }
 
-  return { demo, init, signInGoogle, signInEmail, signUpEmail, resetPassword, signOut, saveName, refreshProfile,
-    getMyLogs, getAllMyLogs, saveLog, getLogs, listUsers, getCelebrations, saveCelebrations, savePushToken, removePushToken };
+  return { demo, init, signInGoogle, signInEmail, signUpEmail, resendVerification, resetPassword, signOut, saveName, refreshProfile,
+    getMyLogs, getAllMyLogs, saveLog, getLogs, listUsers, getCelebrations, saveCelebrations };
 })();
 
 /* واجهة التطبيق: شاشات الدخول والأستاذ والمدير. */
@@ -811,7 +821,7 @@ window.FirebaseBackend = (() => {
       'auth/wrong-password': 'البريد أو كلمة المرور غير صحيحة.',
       'auth/user-not-found': 'البريد أو كلمة المرور غير صحيحة.',
       'auth/invalid-email': 'البريد الإلكتروني غير صالح.',
-      'auth/email-already-in-use': 'هذا البريد مسجّل من قبل. جرّب تسجيل الدخول.',
+      'auth/email-already-in-use': 'هذا البريد مسجّل من قبل. جرّب تسجيل الدخول، أو «نسيت كلمة المرور» إن دخلت به سابقًا بحساب جوجل.',
       'auth/weak-password': 'كلمة المرور ضعيفة. استعمل 6 أحرف على الأقل.',
       'auth/missing-password': 'اكتب كلمة المرور.',
       'auth/network-request-failed': 'لا يوجد اتصال بالإنترنت.',
@@ -968,7 +978,7 @@ window.FirebaseBackend = (() => {
         <button class="btn primary" type="submit">${signup ? 'إنشاء الحساب' : 'دخول'}</button>
       </form>
       <div class="or"><span>أو</span></div>
-      ${isNative() ? '<p class="note">الدخول بحساب جوجل (للمدير) متاح من رابط التطبيق في المتصفح. استعمل هنا البريد وكلمة المرور.</p>' : '<button class="btn" data-act="google"><b class="g-mark">G</b> المتابعة بحساب جوجل</button>'}
+      ${isNative() ? '<p class="note">المدير: أنشئ هنا «حساب جديد» ببريدك وكلمة مرور، ثم وثّق البريد من الرسالة التي تصلك. الدخول بحساب جوجل متاح من رابط التطبيق في المتصفح.</p>' : '<button class="btn" data-act="google"><b class="g-mark">G</b> المتابعة بحساب جوجل</button>'}
       ${signup ? '' : '<button class="link" data-act="reset">نسيت كلمة المرور؟</button>'}`;
     return `<main class="auth wrap">
       <div class="brand"><svg class="logo-img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="lg-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14204A"/><stop offset=".62" stop-color="#3B3F86"/><stop offset="1" stop-color="#E58A4B"/></linearGradient><clipPath id="lg-c"><rect width="512" height="512" rx="112"/></clipPath></defs><g clip-path="url(#lg-c)"><rect width="512" height="512" fill="url(#lg-bg)"/><path d="M0 400H512V512H0Z" fill="#0C142B"/><path d="M360 400V250H382V400Z M130 400V300H150V400Z" fill="#0C142B"/><path d="M371 190C380 205 382 225 382 250H360C360 225 362 205 371 190Z" fill="#0C142B"/><path d="M200 400C200 330 224 290 256 270C288 290 312 330 312 400Z" fill="#0C142B"/><path d="M298 128A58 58 0 1 0 330 206A46 46 0 1 1 298 128Z" fill="#F2C14E"/><circle cx="190" cy="150" r="7" fill="#FFE9A8"/><circle cx="226" cy="108" r="5" fill="#FFE9A8"/><circle cx="150" cy="210" r="5" fill="#FFE9A8"/></g></svg>
@@ -1004,57 +1014,18 @@ window.FirebaseBackend = (() => {
       } catch (e) { return null; }
     }
   };
-  /* إشعارات الويب (آيفون وأندرويد عبر المتصفح): تُرسَل من الخادم عبر Firebase Cloud Messaging. */
-  const WP = {
-    vapid: 'BFhsXXl7j6mpMuE1O5hUfvCjk6mRz4O61TABUMxAf4Sq_vW8oNaoLh_fZiowjYgBlxST9DQ-7rrtaZlOXMorhEw',
-    key: 'sj_wp_token',
-    ios() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
-    standalone() { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); },
-    supported() { return !isNative() && !!(B.savePushToken && window.firebase && firebase.messaging && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window); },
-    token() { try { return localStorage.getItem(this.key) || ''; } catch (_) { return ''; } },
-    on() { return !!this.token() && window.Notification && Notification.permission === 'granted'; },
-    /* والصفحة مفتوحة يسلّم المتصفح الرسالة للصفحة، فنعرضها نحن كإشعار. */
-    listen() {
-      try {
-        if (this._l || !this.supported() || !this.on()) return;
-        this._l = true;
-        firebase.messaging().onMessage(p => {
-          const d = p.data || {};
-          navigator.serviceWorker.ready.then(r => r.showNotification(d.title || 'صلاة الجماعة', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar', data: { url: './' } }));
-          toast((d.title ? d.title + ': ' : '') + (d.body || ''));
-        });
-      } catch (_) {}
-    },
-    async enable() {
-      if (this.ios() && !this.standalone()) throw { code: 'ios-install' };
-      const perm = await Notification.requestPermission();
-      if (perm !== 'granted') throw { code: 'denied' };
-      const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
-      await navigator.serviceWorker.ready;
-      const token = await firebase.messaging().getToken({ vapidKey: this.vapid, serviceWorkerRegistration: reg });
-      if (!token) throw { code: 'no-token' };
-      await B.savePushToken(token);
-      try { localStorage.setItem(this.key, token); } catch (_) {}
-      this.listen();
-    },
-    async disable() {
-      const t = this.token();
-      try { if (t) await B.removePushToken(t); } catch (_) {}
-      try { await firebase.messaging().deleteToken(); } catch (_) {}
-      try { localStorage.removeItem(this.key); } catch (_) {}
-    },
-    msg(e) {
-      const c = (e && e.code) || '';
-      if (c === 'ios-install') return 'على الآيفون: أضف التطبيق إلى الشاشة الرئيسية وافتحه من الأيقونة ثم فعّل التذكير.';
-      if (c === 'denied') return 'لم يُسمح بالإشعارات. فعّلها من إعدادات الجهاز للتطبيق ثم أعد المحاولة.';
-      return 'تعذّر تفعيل التذكير: ' + (c || (e && e.message) || 'خطأ غير معروف');
-    },
-    ui() {
-      if (!this.supported()) return this.ios() && !this.standalone() ? '<p class="note">لتفعيل التذكير على الآيفون: أضف التطبيق إلى الشاشة الرئيسية ثم افتحه من الأيقونة.</p>' : '';
-      return `<button class="btn" data-act="wpush">${this.on() ? 'إيقاف تذكير الصلاة' : 'تفعيل تذكير الصلاة على هذا الجهاز'}</button>`;
-    }
-  };
   function isNative() { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); }
+  function verifyScreen() {
+    return `<main class="auth wrap">
+      <div class="brand"><h1>وثّق بريدك لتدخل مديرًا</h1>
+      <p>أرسلنا رابط التوثيق إلى <span dir="ltr">${esc(S.user.email)}</span>. افتح الرسالة (وتفقّد البريد المزعج) واضغط الرابط، ثم ارجع إلى هنا واضغط «تم التوثيق».</p></div>
+      <div class="stack">
+        <button class="btn primary" data-act="recheck">تم التوثيق</button>
+        <button class="btn" data-act="resendv">إعادة إرسال الرابط</button>
+        <button class="btn" data-act="logout">تسجيل الخروج</button>
+      </div></main>`;
+  }
+
   function nameScreen() {
     return `<main class="auth wrap">
       <div class="brand"><h1>اكتب اسمك الكامل</h1><p>يظهر هذا الاسم للمدير في السجل.</p></div>
@@ -1076,7 +1047,7 @@ window.FirebaseBackend = (() => {
       <div class="tg-hr">${coinBox()}<button class="icon-btn" data-act="tab" data-tab="me" aria-label="الإعدادات">${ICON.gear}</button></div></div></header>${B.demo ? '<div class="demo-bar">نسخة تجريبية ببيانات وهمية</div>' : ''}`;
   }
   function meTab() {
-    return `<div class="wrap page"><section class="tg-card"><h2>${esc(S.user.name)}</h2><p class="note">${esc(S.user.email || '')}</p><p class="note">${S.user.role === 'admin' ? 'حساب مشرف' : 'حساب أستاذ'}</p><button class="btn" data-act="rename">تعديل الاسم</button>${isNative() ? `<button class="btn" data-act="remind">${NOTIF.enabled() ? 'إيقاف تذكير الصلاة' : 'تشغيل تذكير الصلاة'}</button>` : ''}${WP.ui()}</section><section class="tg-card"><h3>الإعدادات</h3><label class="tg-row"><span>المؤثرات الصوتية</span><input type="checkbox" id="sndToggle" ${SND.on ? 'checked' : ''}></label><label class="tg-row"><span>الحركات الاحتفالية<small>الجواهر الطائرة والقصاصات واللمعة</small></span><input type="checkbox" id="fxToggle" ${FX.on ? 'checked' : ''}></label><p class="note small">تُحفظ هذه الإعدادات على هذا الجهاز فقط.</p></section><button class="btn danger" data-act="logout">${ICON.out}&nbsp; تسجيل الخروج</button></div>`;
+    return `<div class="wrap page"><section class="tg-card"><h2>${esc(S.user.name)}</h2><p class="note">${esc(S.user.email || '')}</p><p class="note">${S.user.role === 'admin' ? 'حساب مشرف' : 'حساب أستاذ'}</p><button class="btn" data-act="rename">تعديل الاسم</button>${isNative() ? `<button class="btn" data-act="remind">${NOTIF.enabled() ? 'إيقاف تذكير الصلاة' : 'تشغيل تذكير الصلاة'}</button>` : ''}</section><section class="tg-card"><h3>الإعدادات</h3><label class="tg-row"><span>المؤثرات الصوتية</span><input type="checkbox" id="sndToggle" ${SND.on ? 'checked' : ''}></label><label class="tg-row"><span>الحركات الاحتفالية<small>الجواهر الطائرة والقصاصات واللمعة</small></span><input type="checkbox" id="fxToggle" ${FX.on ? 'checked' : ''}></label><p class="note small">تُحفظ هذه الإعدادات على هذا الجهاز فقط.</p></section><button class="btn danger" data-act="logout">${ICON.out}&nbsp; تسجيل الخروج</button></div>`;
   }
   function topBar() {
     if (isTg()) return topBarTg();
@@ -1355,6 +1326,7 @@ window.FirebaseBackend = (() => {
     document.body.dataset.ui = (S.screen === 'app' && isTg()) ? 'tg' : 'classic'; document.body.dataset.fx = FX.on ? '1' : '0';
     if (S.screen === 'loading') { el.innerHTML = '<div class="splash"><span class="logo"><i class="b" style="background:var(--bl)"></i><i class="g"></i><i class="o"></i><i class="r"></i></span></div>'; return; }
     if (S.screen === 'auth') { el.innerHTML = authScreen(); return; }
+    if (S.screen === 'verify') { el.innerHTML = verifyScreen(); return; }
     if (S.screen === 'name') { el.innerHTML = nameScreen(); return; }
     const tabs = { today: todayTab, mine: mineTab, teachers: teachersTab, celeb: celebTab, me: meTab, ach: achTab, journey: journeyTab, tchart: tchartTab, admin: adminTab };
     const scroll = window.scrollY;
@@ -1822,12 +1794,12 @@ window.FirebaseBackend = (() => {
   async function onUserChange(user) {
     S.user = user;
     if (!user) { S.screen = 'auth'; S.admin.loaded = false; S.myLogs = {}; S.coins = null; S.coinsReady = null; render(); return; }
+    if (user.needsVerify) { S.screen = 'verify'; render(); return; }
     if (user.needsName) { S.screen = 'name'; render(); return; }
     S.day = U.logicalDay(); S.myMonth = S.day.slice(0, 7); S.achMonth = null;
     S.admin.period = S.myMonth;
     S.screen = 'app'; S.tab = 'today'; S.admin.sub = 'teachers'; render();
     NOTIF.sync(true);
-    WP.listen();
     guarded(async () => {
       await loadMine(S.myMonth);
       await loadMine(U.monthShift(S.myMonth, -1));
@@ -1855,6 +1827,12 @@ window.FirebaseBackend = (() => {
     const a = t.dataset.act;
     const act = {
       mode: () => { S.authMode = t.dataset.mode; render(); },
+      recheck: () => guarded(async () => {
+        const u = await B.refreshProfile();
+        if (u.needsVerify) { toast('لم يُوثَّق البريد بعد. افتح الرابط في رسالتك ثم أعد المحاولة.', true); return; }
+        await onUserChange(u);
+      }),
+      resendv: () => guarded(async () => { await B.resendVerification(); toast('أُرسل رابط جديد إلى بريدك ✓'); }),
       demo: () => B.signInDemo(t.dataset.role),
       google: () => guarded(() => B.signInGoogle(), '#authErr'),
       reset: async () => {
@@ -1863,13 +1841,6 @@ window.FirebaseBackend = (() => {
         guarded(async () => { await B.resetPassword(email); toast('أُرسل رابط استعادة كلمة المرور إلى بريدك.'); });
       },
       logout: () => B.signOut(),
-      wpush: async () => {
-        try {
-          if (WP.on()) { await WP.disable(); toast('أُوقف التذكير على هذا الجهاز.'); }
-          else { await WP.enable(); toast('فُعّل التذكير: 7:00 صباحًا و8:30 مساءً.'); }
-        } catch (e) { toast(WP.msg(e), true); }
-        render();
-      },
       remind: async () => {
         NOTIF.setEnabled(!NOTIF.enabled());
         const r = await NOTIF.sync(true);
