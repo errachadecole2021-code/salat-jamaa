@@ -425,6 +425,7 @@ html{direction:rtl}</style>
 <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-messaging-compat.js"></script>
 <script>/* إعدادات التطبيق. عدّل هنا فقط. */
 window.CONFIG = {
   appName: 'متابعة صلاة الجماعة',
@@ -709,6 +710,11 @@ window.FirebaseBackend = (() => {
     return (await db.collection('users').get()).docs.map(d => ({ uid: d.id, ...d.data() }));
   }
 
+  async function savePushToken(token) {
+    await db.collection('pushTokens').doc(token).set({ uid: mine(), at: firebase.firestore.FieldValue.serverTimestamp(), ua: (navigator.userAgent || '').slice(0, 120) });
+  }
+  async function removePushToken(token) { await db.collection('pushTokens').doc(token).delete(); }
+
   async function getCelebrations() {
     const dflt = clone(C.defaultCelebrations);
     const snap = await db.collection('settings').doc('celebrations').get();
@@ -722,7 +728,7 @@ window.FirebaseBackend = (() => {
   }
 
   return { demo, init, signInGoogle, signInEmail, signUpEmail, resetPassword, signOut, saveName, refreshProfile,
-    getMyLogs, getAllMyLogs, saveLog, getLogs, listUsers, getCelebrations, saveCelebrations };
+    getMyLogs, getAllMyLogs, saveLog, getLogs, listUsers, getCelebrations, saveCelebrations, savePushToken, removePushToken };
 })();
 
 /* واجهة التطبيق: شاشات الدخول والأستاذ والمدير. */
@@ -998,6 +1004,43 @@ window.FirebaseBackend = (() => {
       } catch (e) { return null; }
     }
   };
+  /* إشعارات الويب (آيفون وأندرويد عبر المتصفح): تُرسَل من الخادم عبر Firebase Cloud Messaging. */
+  const WP = {
+    vapid: 'BFhsXXl7j6mpMuE1O5hUfvCjk6mRz4O61TABUMxAf4Sq_vW8oNaoLh_fZiowjYgBlxST9DQ-7rrtaZlOXMorhEw',
+    key: 'sj_wp_token',
+    ios() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
+    standalone() { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); },
+    supported() { return !isNative() && !!(B.savePushToken && window.firebase && firebase.messaging && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window); },
+    token() { try { return localStorage.getItem(this.key) || ''; } catch (_) { return ''; } },
+    on() { return !!this.token() && window.Notification && Notification.permission === 'granted'; },
+    async enable() {
+      if (this.ios() && !this.standalone()) throw { code: 'ios-install' };
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') throw { code: 'denied' };
+      const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+      await navigator.serviceWorker.ready;
+      const token = await firebase.messaging().getToken({ vapidKey: this.vapid, serviceWorkerRegistration: reg });
+      if (!token) throw { code: 'no-token' };
+      await B.savePushToken(token);
+      try { localStorage.setItem(this.key, token); } catch (_) {}
+    },
+    async disable() {
+      const t = this.token();
+      try { if (t) await B.removePushToken(t); } catch (_) {}
+      try { await firebase.messaging().deleteToken(); } catch (_) {}
+      try { localStorage.removeItem(this.key); } catch (_) {}
+    },
+    msg(e) {
+      const c = (e && e.code) || '';
+      if (c === 'ios-install') return 'على الآيفون: أضف التطبيق إلى الشاشة الرئيسية وافتحه من الأيقونة ثم فعّل التذكير.';
+      if (c === 'denied') return 'لم يُسمح بالإشعارات. فعّلها من إعدادات الجهاز للتطبيق ثم أعد المحاولة.';
+      return 'تعذّر تفعيل التذكير: ' + (c || (e && e.message) || 'خطأ غير معروف');
+    },
+    ui() {
+      if (!this.supported()) return this.ios() && !this.standalone() ? '<p class="note">لتفعيل التذكير على الآيفون: أضف التطبيق إلى الشاشة الرئيسية ثم افتحه من الأيقونة.</p>' : '';
+      return `<button class="btn" data-act="wpush">${this.on() ? 'إيقاف تذكير الصلاة' : 'تفعيل تذكير الصلاة على هذا الجهاز'}</button>`;
+    }
+  };
   function isNative() { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); }
   function nameScreen() {
     return `<main class="auth wrap">
@@ -1020,7 +1063,7 @@ window.FirebaseBackend = (() => {
       <div class="tg-hr">${coinBox()}<button class="icon-btn" data-act="tab" data-tab="me" aria-label="الإعدادات">${ICON.gear}</button></div></div></header>${B.demo ? '<div class="demo-bar">نسخة تجريبية ببيانات وهمية</div>' : ''}`;
   }
   function meTab() {
-    return `<div class="wrap page"><section class="tg-card"><h2>${esc(S.user.name)}</h2><p class="note">${esc(S.user.email || '')}</p><p class="note">${S.user.role === 'admin' ? 'حساب مشرف' : 'حساب أستاذ'}</p><button class="btn" data-act="rename">تعديل الاسم</button>${isNative() ? `<button class="btn" data-act="remind">${NOTIF.enabled() ? 'إيقاف تذكير الصلاة' : 'تشغيل تذكير الصلاة'}</button>` : ''}</section><section class="tg-card"><h3>الإعدادات</h3><label class="tg-row"><span>المؤثرات الصوتية</span><input type="checkbox" id="sndToggle" ${SND.on ? 'checked' : ''}></label><label class="tg-row"><span>الحركات الاحتفالية<small>الجواهر الطائرة والقصاصات واللمعة</small></span><input type="checkbox" id="fxToggle" ${FX.on ? 'checked' : ''}></label><p class="note small">تُحفظ هذه الإعدادات على هذا الجهاز فقط.</p></section><button class="btn danger" data-act="logout">${ICON.out}&nbsp; تسجيل الخروج</button></div>`;
+    return `<div class="wrap page"><section class="tg-card"><h2>${esc(S.user.name)}</h2><p class="note">${esc(S.user.email || '')}</p><p class="note">${S.user.role === 'admin' ? 'حساب مشرف' : 'حساب أستاذ'}</p><button class="btn" data-act="rename">تعديل الاسم</button>${isNative() ? `<button class="btn" data-act="remind">${NOTIF.enabled() ? 'إيقاف تذكير الصلاة' : 'تشغيل تذكير الصلاة'}</button>` : ''}${WP.ui()}</section><section class="tg-card"><h3>الإعدادات</h3><label class="tg-row"><span>المؤثرات الصوتية</span><input type="checkbox" id="sndToggle" ${SND.on ? 'checked' : ''}></label><label class="tg-row"><span>الحركات الاحتفالية<small>الجواهر الطائرة والقصاصات واللمعة</small></span><input type="checkbox" id="fxToggle" ${FX.on ? 'checked' : ''}></label><p class="note small">تُحفظ هذه الإعدادات على هذا الجهاز فقط.</p></section><button class="btn danger" data-act="logout">${ICON.out}&nbsp; تسجيل الخروج</button></div>`;
   }
   function topBar() {
     if (isTg()) return topBarTg();
@@ -1806,6 +1849,13 @@ window.FirebaseBackend = (() => {
         guarded(async () => { await B.resetPassword(email); toast('أُرسل رابط استعادة كلمة المرور إلى بريدك.'); });
       },
       logout: () => B.signOut(),
+      wpush: async () => {
+        try {
+          if (WP.on()) { await WP.disable(); toast('أُوقف التذكير على هذا الجهاز.'); }
+          else { await WP.enable(); toast('فُعّل التذكير: 7:00 صباحًا و8:30 مساءً.'); }
+        } catch (e) { toast(WP.msg(e), true); }
+        render();
+      },
       remind: async () => {
         NOTIF.setEnabled(!NOTIF.enabled());
         const r = await NOTIF.sync(true);
