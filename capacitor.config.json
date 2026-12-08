@@ -3,5 +3,13 @@
   "appName": "صلاة الجماعة",
   "webDir": "www",
   "backgroundColor": "#14204A",
-  "android": { "allowMixedContent": false }
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_prayer",
+      "iconColor": "#14204A"
+    }
+  }
 }

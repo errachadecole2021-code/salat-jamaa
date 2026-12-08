@@ -437,7 +437,7 @@ window.CONFIG = {
      بعده يُقفل تعديل اليوم. إن غيّرته غيّر معه ملف firestore.rules. */
   dayEndsAtMinutes: 30,
 
-  /* أوقات التذكير (تُستعمل في المرحلة 3). */
+  /* أوقات تذكير الصلاة (إشعارات الجهاز داخل تطبيق الأندرويد). */
   reminders: { fajr: '07:00', night: '20:30' },
 
   /* رسائل الاحتفال الافتراضية. type: jama (يوم كامل مع الجماعة) أو takbeer (يوم كامل بتكبيرة الإحرام)؛ days = عدد الأيام المتتالية المطلوبة */
@@ -971,6 +971,33 @@ window.FirebaseBackend = (() => {
     </main>`;
   }
 
+  const NOTIF = {
+    key: 'sj_remind',
+    plugin() { return isNative() && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; },
+    enabled() { try { return localStorage.getItem(this.key) !== '0'; } catch (_) { return true; } },
+    setEnabled(on) { try { localStorage.setItem(this.key, on ? '1' : '0'); } catch (_) {} },
+    hm(t) { const [h, m] = String(t).split(':').map(Number); return { hour: h || 0, minute: m || 0 }; },
+    // يُعيد: true مجدولة، false مرفوض الإذن، null غير متاح/متوقف
+    async sync(ask) {
+      const P = this.plugin(); if (!P) return null;
+      try {
+        await P.cancel({ notifications: [{ id: 1 }, { id: 2 }] });
+        if (!this.enabled()) return null;
+        let p = await P.checkPermissions();
+        if (p.display !== 'granted') {
+          if (!ask) return null;
+          p = await P.requestPermissions();
+          if (p.display !== 'granted') return false;
+        }
+        const R = (CONFIG.reminders || {});
+        await P.schedule({ notifications: [
+          { id: 1, title: 'صلاة الفجر', body: 'سجّل صلاة الفجر في المتابعة بعد أن تصليها مع الجماعة.', smallIcon: 'ic_stat_prayer', schedule: { on: this.hm(R.fajr || '07:00'), allowWhileIdle: true } },
+          { id: 2, title: 'صلاتا المغرب والعشاء', body: 'لا تنسَ تسجيل صلاتَي المغرب والعشاء قبل نهاية اليوم.', smallIcon: 'ic_stat_prayer', schedule: { on: this.hm(R.night || '20:30'), allowWhileIdle: true } }
+        ] });
+        return true;
+      } catch (e) { return null; }
+    }
+  };
   function isNative() { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); }
   function nameScreen() {
     return `<main class="auth wrap">
@@ -993,7 +1020,7 @@ window.FirebaseBackend = (() => {
       <div class="tg-hr">${coinBox()}<button class="icon-btn" data-act="tab" data-tab="me" aria-label="الإعدادات">${ICON.gear}</button></div></div></header>${B.demo ? '<div class="demo-bar">نسخة تجريبية ببيانات وهمية</div>' : ''}`;
   }
   function meTab() {
-    return `<div class="wrap page"><section class="tg-card"><h2>${esc(S.user.name)}</h2><p class="note">${esc(S.user.email || '')}</p><p class="note">${S.user.role === 'admin' ? 'حساب مشرف' : 'حساب أستاذ'}</p><button class="btn" data-act="rename">تعديل الاسم</button></section><section class="tg-card"><h3>الإعدادات</h3><label class="tg-row"><span>المؤثرات الصوتية</span><input type="checkbox" id="sndToggle" ${SND.on ? 'checked' : ''}></label><label class="tg-row"><span>الحركات الاحتفالية<small>الجواهر الطائرة والقصاصات واللمعة</small></span><input type="checkbox" id="fxToggle" ${FX.on ? 'checked' : ''}></label><p class="note small">تُحفظ هذه الإعدادات على هذا الجهاز فقط.</p></section><button class="btn danger" data-act="logout">${ICON.out}&nbsp; تسجيل الخروج</button></div>`;
+    return `<div class="wrap page"><section class="tg-card"><h2>${esc(S.user.name)}</h2><p class="note">${esc(S.user.email || '')}</p><p class="note">${S.user.role === 'admin' ? 'حساب مشرف' : 'حساب أستاذ'}</p><button class="btn" data-act="rename">تعديل الاسم</button>${isNative() ? `<button class="btn" data-act="remind">${NOTIF.enabled() ? 'إيقاف تذكير الصلاة' : 'تشغيل تذكير الصلاة'}</button>` : ''}</section><section class="tg-card"><h3>الإعدادات</h3><label class="tg-row"><span>المؤثرات الصوتية</span><input type="checkbox" id="sndToggle" ${SND.on ? 'checked' : ''}></label><label class="tg-row"><span>الحركات الاحتفالية<small>الجواهر الطائرة والقصاصات واللمعة</small></span><input type="checkbox" id="fxToggle" ${FX.on ? 'checked' : ''}></label><p class="note small">تُحفظ هذه الإعدادات على هذا الجهاز فقط.</p></section><button class="btn danger" data-act="logout">${ICON.out}&nbsp; تسجيل الخروج</button></div>`;
   }
   function topBar() {
     if (isTg()) return topBarTg();
@@ -1743,6 +1770,7 @@ window.FirebaseBackend = (() => {
     S.day = U.logicalDay(); S.myMonth = S.day.slice(0, 7); S.achMonth = null;
     S.admin.period = S.myMonth;
     S.screen = 'app'; S.tab = 'today'; S.admin.sub = 'teachers'; render();
+    NOTIF.sync(true);
     guarded(async () => {
       await loadMine(S.myMonth);
       await loadMine(U.monthShift(S.myMonth, -1));
@@ -1778,6 +1806,14 @@ window.FirebaseBackend = (() => {
         guarded(async () => { await B.resetPassword(email); toast('أُرسل رابط استعادة كلمة المرور إلى بريدك.'); });
       },
       logout: () => B.signOut(),
+      remind: async () => {
+        NOTIF.setEnabled(!NOTIF.enabled());
+        const r = await NOTIF.sync(true);
+        if (!NOTIF.enabled()) toast('أُوقف تذكير الصلاة.');
+        else if (r === true) toast('فُعّل التذكير: 7:00 صباحًا و8:30 مساءً.');
+        else if (r === false) toast('لم يُسمح بالإشعارات. فعّلها من إعدادات الهاتف للتطبيق.', true);
+        render();
+      },
       rename: () => { S.renaming = true; S.screen = 'name'; render(); },
       cancelname: () => { S.renaming = false; S.screen = 'app'; render(); },
       tab: () => { S.tab = t.dataset.tab; render(); window.scrollTo(0, 0); },
